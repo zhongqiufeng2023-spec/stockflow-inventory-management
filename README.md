@@ -28,3 +28,21 @@
 - Small business inventory tracking  
 - E-commerce order processing  
 - Warehouse product monitoring  
+
+## 👥 Team Roles & Responsibilities
+
+- **Junkai Jiang — Database Engineer & Test Developer**  
+  Responsible for designing and implementing the database schema, writing optimized queries, and ensuring data integrity.  
+  Develops and executes test cases to validate database functions, performance, and reliability.
+
+- **Tong Zhao — Front-end Developer**  
+  Builds and maintains the client-side application, ensuring responsive and user-friendly interfaces.  
+  Implements front-end logic, integrates APIs, and optimizes the user experience.
+
+- **Juncheng Lu — UI/UX Designer & Developer**  
+  Designs intuitive and visually appealing user interfaces.  
+  Conducts user experience research and translates designs into functional front-end components.
+
+- **Zac Feng — Back-end Developer**  
+  Develops and maintains server-side logic, APIs, and database interactions.  
+  Ensures system security, scalability, and performance.
