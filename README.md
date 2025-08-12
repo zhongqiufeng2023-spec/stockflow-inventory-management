@@ -20,14 +20,9 @@
 - Order history tracking  
 
 ## 🛠 Tech Stack
-- **Frontend**: HTML / CSS / JavaScript (or React / Vue)  
-- **Backend**: Node.js / Express (or Java / Python, etc.)  
-- **Database**: MySQL / PostgreSQL / MongoDB  
-
-## 🚀 Use Cases
-- Small business inventory tracking  
-- E-commerce order processing  
-- Warehouse product monitoring  
+- **Frontend**: HTML / CSS / React 
+- **Backend**: Node.js Java
+- **Database**: MySQL
 
 ## 👥 Team Roles & Responsibilities
 
