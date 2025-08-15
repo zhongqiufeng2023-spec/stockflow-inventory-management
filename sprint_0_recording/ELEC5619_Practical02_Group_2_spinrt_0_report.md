@@ -22,7 +22,7 @@ GitHub URL: [2025S2-Object-Oriented-App-Frameworks/ELEC5619-Practical02-Group-2]
 
 ## Readme Screenshot
 
-<img src="./assets/image-20250815212343024.png" alt="image-20250815212343024" style="zoom:80%;" />
+
 
 
 

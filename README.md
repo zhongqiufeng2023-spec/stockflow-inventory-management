@@ -1,4 +1,4 @@
-# 📦 StockFlow
+# StockFlow
 
 ***Topic: Inventory & Order Management***
 
