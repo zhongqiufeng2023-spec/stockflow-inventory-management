@@ -2,13 +2,13 @@
 
 ***Topic: Inventory & Order Management***
 
-***ELEC5619-Group-2***
+***ELEC5619-Practical02-Group-2***
 
 ## 🌍 Real Word Problem
 
 In today’s fast-paced business environment, managing inventory and orders efficiently is critical to reducing operational costs, preventing stockouts, and ensuring timely fulfillment. Many small and medium-sized enterprises still rely on manual spreadsheets or outdated systems, which often leads to inaccurate stock data, delayed order processing, and poor customer satisfaction. A robust **Inventory & Order Management** system addresses these challenges by providing real-time stock tracking, automated order handling, and clear insights into product movement.
 
-## ✨ Main Features / Key Requirements
+## ✨ Main Features & Key Requirements & High Level Goals
 
 ### 📦 Inventory Management
 
