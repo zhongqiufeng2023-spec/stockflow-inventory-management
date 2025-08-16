@@ -44,7 +44,7 @@ In today’s fast-paced business environment, managing inventory and orders effi
 ## 🛠 Tech Stack
 - **Frontend**: **HTML / CSS / React / Node.js** → Provides a responsive and interactive user interface for inventory and order management, ensuring ease of use and real-time updates for users.
 - **Backend**: **Java** → Implements core business logic such as stock updates, order processing, and report generation, ensuring stability, scalability, and secure data handling.
-- **Database**: **MySQL** → Stores product data, order history, user accounts, and supplier details in a structured manner, enabling reliable queries and analytics for decision-making.
+- **Database**: **PostgreSQL** → Stores product data, order history, user accounts, and supplier details in a structured manner, enabling reliable queries and analytics for decision-making.
 
 ## 👥 Team Roles & Responsibilities
 
