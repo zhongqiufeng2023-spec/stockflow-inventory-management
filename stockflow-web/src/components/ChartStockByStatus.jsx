@@ -10,45 +10,29 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgress';
 
-import {
-  IndiaFlag,
-  UsaFlag,
-  BrazilFlag,
-  GlobeFlag,
-} from '../internals/components/CustomIcons';
 
 const data = [
-  { label: 'India', value: 50000 },
-  { label: 'USA', value: 35000 },
-  { label: 'Brazil', value: 10000 },
-  { label: 'Other', value: 5000 },
+  { label: 'Adequate', value: 50000 },
+  { label: 'Normal', value: 35000 },
+  { label: 'Shortage', value: 15000 },
 ];
 
-const countries = [
+const status = [
   {
-    name: 'India',
+    name: 'Adequate',
     value: 50,
-    flag: <IndiaFlag />,
-    color: 'hsl(220, 25%, 65%)',
+    color: 'hsl(146 45% 38%)'
   },
   {
-    name: 'USA',
+    name: 'Normal',
     value: 35,
-    flag: <UsaFlag />,
-    color: 'hsl(220, 25%, 45%)',
+    color: 'hsl(38 90% 52%)'
   },
   {
-    name: 'Brazil',
-    value: 10,
-    flag: <BrazilFlag />,
-    color: 'hsl(220, 25%, 30%)',
-  },
-  {
-    name: 'Other',
-    value: 5,
-    flag: <GlobeFlag />,
-    color: 'hsl(220, 25%, 20%)',
-  },
+    name: 'Shortage',
+    value: 15,
+    color: 'hsl(4 70% 48%)'
+  }
 ];
 
 const StyledText = styled('text', {
@@ -112,13 +96,12 @@ PieCenterLabel.propTypes = {
 };
 
 const colors = [
-  'hsl(220, 20%, 65%)',
-  'hsl(220, 20%, 42%)',
-  'hsl(220, 20%, 35%)',
-  'hsl(220, 20%, 25%)',
+  'hsl(146 45% 38%)',
+  'hsl(38 90% 52%)',
+  'hsl(4 70% 48%)',
 ];
 
-export default function ChartUserByCountry() {
+export default function ChartStockByStatus() {
   return (
     <Card
       variant="outlined"
@@ -126,7 +109,7 @@ export default function ChartUserByCountry() {
     >
       <CardContent>
         <Typography component="h2" variant="subtitle2">
-          Users by country
+          Stock by status
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <PieChart
@@ -153,13 +136,13 @@ export default function ChartUserByCountry() {
             <PieCenterLabel primaryText="98.5K" secondaryText="Total" />
           </PieChart>
         </Box>
-        {countries.map((country, index) => (
+        {status.map((statusItem, index) => (
           <Stack
             key={index}
             direction="row"
             sx={{ alignItems: 'center', gap: 2, pb: 2 }}
           >
-            {country.flag}
+            { }
             <Stack sx={{ gap: 1, flexGrow: 1 }}>
               <Stack
                 direction="row"
@@ -170,19 +153,19 @@ export default function ChartUserByCountry() {
                 }}
               >
                 <Typography variant="body2" sx={{ fontWeight: '500' }}>
-                  {country.name}
+                  {statusItem.name}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {country.value}%
+                  {statusItem.value}%
                 </Typography>
               </Stack>
               <LinearProgress
                 variant="determinate"
                 aria-label="Number of users by country"
-                value={country.value}
+                value={statusItem.value}
                 sx={{
                   [`& .${linearProgressClasses.bar}`]: {
-                    backgroundColor: country.color,
+                    backgroundColor: statusItem.color,
                   },
                 }}
               />

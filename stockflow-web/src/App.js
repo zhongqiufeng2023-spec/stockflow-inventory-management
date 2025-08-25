@@ -14,7 +14,7 @@ function App() {
     <Routes>
       <Route path="/" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
-      <Route path="/home" element={<HomePage />}>
+      <Route path="/home" element={<HomePage />} >
         <Route index element={<BoardPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="order" element={<OrderPage />} />
