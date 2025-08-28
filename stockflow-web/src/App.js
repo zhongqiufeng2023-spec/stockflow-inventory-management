@@ -8,6 +8,10 @@ import OrderPage from './pages/OrderPage';
 import TeamPage from './pages/TeamPage';
 import RegisterPage from './pages/RegisterPage';
 import { Navigate } from 'react-router-dom';
+import AccountPage from './pages/AccountPage';
+import SettingsPage from './pages/SettingsPage';
+import AddAccountPage from './pages/AddAccountPage';
+import LogoutPage from './pages/LogoutPage';
 
 function App() {
   return (
@@ -21,6 +25,10 @@ function App() {
         <Route path="team" element={<TeamPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/account" element={<AccountPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/add-account" element={<AddAccountPage />} />
+      <Route path="/logout" element={<LogoutPage />} />
     </Routes>
   );
 }
