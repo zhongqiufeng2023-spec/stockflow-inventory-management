@@ -1,19 +1,21 @@
-import React from 'react';
+import * as React from 'react';
 import {
   Box,
-  Typography,
+  Card,
+  CardHeader,
+  CardContent,
+  Stack,
   TextField,
   Button,
-  Paper,
-  Stack,
   FormControl,
-  FormLabel,
-  MenuItem,
-  Select,
   InputLabel,
+  Select,
+  MenuItem,
+  CssBaseline,
 } from '@mui/material';
+import AppTheme from '../shared-theme/AppTheme';
 
-export default function AddAccountPage() {
+export default function AddAccountPage(props) {
   const [form, setForm] = React.useState({
     name: '',
     email: '',
@@ -28,64 +30,76 @@ export default function AddAccountPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     console.log('Submitted account:', form);
-    // TODO: 替换后端POST请求
+    //替换POST请求
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" gutterBottom>
-        Add Another Account
-      </Typography>
-      <Paper sx={{ p: 3, mt: 2, maxWidth: 500 }}>
-        <form onSubmit={handleSubmit}>
-          <Stack spacing={2}>
-            <FormControl fullWidth>
-              <FormLabel>Name</FormLabel>
+    <AppTheme {...props}>
+      <CssBaseline enableColorScheme />
+      <Card
+        sx={{
+          maxWidth: 600,
+          mx: 'auto',
+          mt: 4,
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <CardHeader title="Add Another Account" />
+        <CardContent>
+          <Box component="form" onSubmit={handleSubmit}>
+            <Stack spacing={3}>
               <TextField
+                label="Full Name"
                 placeholder="e.g., Li Si"
+                fullWidth
                 value={form.name}
                 onChange={handleChange('name')}
               />
-            </FormControl>
-            <FormControl fullWidth>
-              <FormLabel>Email</FormLabel>
               <TextField
+                label="Email"
                 type="email"
                 placeholder="lisi@email.com"
+                fullWidth
                 value={form.email}
                 onChange={handleChange('email')}
               />
-            </FormControl>
-            <FormControl fullWidth>
-              <InputLabel>Role</InputLabel>
-              <Select
-                value={form.role}
-                label="Role"
-                onChange={handleChange('role')}
-              >
-                <MenuItem value="OWNER">Owner</MenuItem>
-                <MenuItem value="ADMIN">Admin</MenuItem>
-                <MenuItem value="MEMBER">Member</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl fullWidth>
-              <InputLabel>Permission</InputLabel>
-              <Select
-                value={form.permission}
-                label="Permission"
-                onChange={handleChange('permission')}
-              >
-                <MenuItem value="Admin">Admin</MenuItem>
-                <MenuItem value="Editor">Editor</MenuItem>
-                <MenuItem value="Viewer">Viewer</MenuItem>
-              </Select>
-            </FormControl>
-            <Button type="submit" variant="contained">
-              Add Account
-            </Button>
-          </Stack>
-        </form>
-      </Paper>
-    </Box>
+              <FormControl fullWidth>
+                <InputLabel id="role-label">Role</InputLabel>
+                <Select
+                  labelId="role-label"
+                  value={form.role}
+                  label="Role"
+                  onChange={handleChange('role')}
+                >
+                  <MenuItem value="OWNER">Owner</MenuItem>
+                  <MenuItem value="ADMIN">Admin</MenuItem>
+                  <MenuItem value="MEMBER">Member</MenuItem>
+                </Select>
+              </FormControl>
+              <FormControl fullWidth>
+                <InputLabel id="permission-label">Permission</InputLabel>
+                <Select
+                  labelId="permission-label"
+                  value={form.permission}
+                  label="Permission"
+                  onChange={handleChange('permission')}
+                >
+                  <MenuItem value="Admin">Admin</MenuItem>
+                  <MenuItem value="Editor">Editor</MenuItem>
+                  <MenuItem value="Viewer">Viewer</MenuItem>
+                </Select>
+              </FormControl>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button type="submit" variant="contained">
+                  Add Account
+                </Button>
+              </Box>
+            </Stack>
+          </Box>
+        </CardContent>
+      </Card>
+    </AppTheme>
   );
 }

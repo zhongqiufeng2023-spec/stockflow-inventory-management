@@ -1,16 +1,44 @@
 import * as React from 'react';
 import {
-  Box, Typography, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Paper, Chip, TextField, Stack,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Button
+  Box,
+  Card,
+  CardHeader,
+  CardContent,
+  Button,
+  IconButton,
+  Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Stack,
+  CssBaseline,
 } from '@mui/material';
-import EditIcon from '@mui/icons-material/Edit';
+import { DataGrid, GridToolbar } from '@mui/x-data-grid';
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import CircleIcon from '@mui/icons-material/Circle';
+import AppTheme from '../shared-theme/AppTheme';
+
+const STATUS_COLOR = {
+  ADEQUATE: 'success.main',
+  NORMAL: 'warning.main',
+  SHORTAGE: 'error.main',
+};
+const STATUS_LABEL = {
+  ADEQUATE: 'Adequate',
+  NORMAL: 'Normal',
+  SHORTAGE: 'Shortage',
+};
+
 
 const initialInventory = [
   {
     sku: 'TSH-A01-BLK-M',
     product_name: 'Classic Tee · Black · M',
-    status: 'ADEQUATE',  
+    status: 'ADEQUATE',
     quantity: 420,
     provider_name: 'Apex Apparel',
     daily_sales_volume: 42,
@@ -33,121 +61,186 @@ const initialInventory = [
   },
 ];
 
-const statusColor = {
-  ADEQUATE: 'success',
-  NORMAL: 'warning',
-  SHORTAGE: 'error',
-};
+export default function InventoryPage(props) {
+  const [rows, setRows] = React.useState(initialInventory);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editModel, setEditModel] = React.useState({});
 
-const statusLabel = {
-  ADEQUATE: 'Adequate',
-  NORMAL: 'Normal',
-  SHORTAGE: 'Shortage',
-};
 
-export default function InventoryPage() {
-  const [inventory, setInventory] = React.useState(initialInventory);
-  const [searchTerm, setSearchTerm] = React.useState('');
-  const [editingItem, setEditingItem] = React.useState(null);
-  const [editQuantity, setEditQuantity] = React.useState('');
-
-  
-  const filteredInventory = inventory.filter((item) =>
-    item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.product_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const handleEditClick = (item) => {
-    setEditingItem(item);
-    setEditQuantity(item.quantity);
+  const handleCreate = () => {
+    setEditModel({
+      sku: '',
+      product_name: '',
+      status: 'NORMAL',
+      quantity: 0,
+      provider_name: '',
+      daily_sales_volume: 0,
+    });
+    setEditOpen(true);
   };
 
-  const handleEditSave = () => {
-    setInventory((prev) =>
-      prev.map((item) =>
-        item.sku === editingItem.sku ? { ...item, quantity: Number(editQuantity) } : item
-      )
-    );
-    setEditingItem(null);
+  const handleEdit = (row) => {
+    setEditModel({ ...row });
+    setEditOpen(true);
   };
+
+  const handleDelete = (sku) => {
+    setRows((prev) => prev.filter((r) => r.sku !== sku));
+  };
+
+  const handleSave = () => {
+    setRows((prev) => {
+      const exists = prev.find((r) => r.sku === editModel.sku);
+      if (exists) {
+        return prev.map((r) => (r.sku === editModel.sku ? editModel : r));
+      }
+      return [editModel, ...prev];
+    });
+    setEditOpen(false);
+  };
+
+  const columns = [
+    { field: 'sku', headerName: 'SKU', flex: 1, minWidth: 140 },
+    { field: 'product_name', headerName: 'Product Name', flex: 1.5, minWidth: 200 },
+    {
+      field: 'status',
+      headerName: 'Status',
+      flex: 1,
+      minWidth: 140,
+      renderCell: (params) => (
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <CircleIcon sx={{ fontSize: 12, color: STATUS_COLOR[params.value] }} />
+          {STATUS_LABEL[params.value]}
+        </Stack>
+      ),
+    },
+    { field: 'quantity', headerName: 'Inventory Qty', type: 'number', flex: 1, minWidth: 120 },
+    { field: 'provider_name', headerName: 'Provider', flex: 1, minWidth: 160 },
+    { field: 'daily_sales_volume', headerName: 'Daily Sales', type: 'number', flex: 1, minWidth: 120 },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      sortable: false,
+      filterable: false,
+      minWidth: 120,
+      renderCell: (params) => (
+        <Stack direction="row" spacing={1}>
+          <Tooltip title="Edit">
+            <IconButton size="small" onClick={() => handleEdit(params.row)}>
+              <EditOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Delete">
+            <IconButton size="small" color="error" onClick={() => handleDelete(params.row.sku)}>
+              <DeleteOutlineIcon />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      ),
+    },
+  ];
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" gutterBottom>
-        Inventory Overview
-      </Typography>
-
-      <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
-        <TextField
-          label="Search by SKU or Name"
-          variant="outlined"
-          size="small"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          sx={{ width: 300 }}
+    <AppTheme {...props}>
+      <CssBaseline enableColorScheme />
+      <Card sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <CardHeader
+          title="Inventory"
+          action={
+            <Button
+              variant="contained"
+              startIcon={<AddOutlinedIcon />}
+              onClick={handleCreate}
+            >
+              Create
+            </Button>
+          }
         />
-      </Stack>
+        <CardContent sx={{ flex: 1, display: 'flex' }}>
+          <Box sx={{ flex: 1, width: '100%' }}>
+            <DataGrid
+              rows={rows}
+              columns={columns}
+              getRowId={(r) => r.sku}
+              disableRowSelectionOnClick
+              pageSizeOptions={[5, 10, 25]}
+              initialState={{
+                pagination: { paginationModel: { pageSize: 10 } },
+              }}
+              slots={{ toolbar: GridToolbar }}
+              slotProps={{
+                toolbar: { showQuickFilter: true, quickFilterProps: { debounceMs: 300 } },
+              }}
+              sx={{ width: '100%', flex: 1 }}
+            />
+          </Box>
+        </CardContent>
 
-      <TableContainer component={Paper}>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>SKU</TableCell>
-              <TableCell>Product Name</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Inventory Quantity</TableCell>
-              <TableCell>Provider</TableCell>
-              <TableCell>Daily Sales</TableCell>
-              <TableCell align="center">Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredInventory.map((item) => (
-              <TableRow key={item.sku}>
-                <TableCell>{item.sku}</TableCell>
-                <TableCell>{item.product_name}</TableCell>
-                <TableCell>
-                  <Chip
-                    label={statusLabel[item.status]}
-                    color={statusColor[item.status]}
-                    size="small"
-                  />
-                </TableCell>
-                <TableCell>{item.quantity}</TableCell>
-                <TableCell>{item.provider_name}</TableCell>
-                <TableCell>{item.daily_sales_volume}</TableCell>
-                <TableCell align="center">
-                  <IconButton onClick={() => handleEditClick(item)} size="small">
-                    <EditIcon fontSize="small" />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
 
-     
-      <Dialog open={!!editingItem} onClose={() => setEditingItem(null)}>
-        <DialogTitle>Edit Inventory Quantity</DialogTitle>
-        <DialogContent>
-          <TextField
-            label="Quantity"
-            type="number"
-            fullWidth
-            size="small"
-            sx={{ mt: 1 }}
-            value={editQuantity}
-            onChange={(e) => setEditQuantity(e.target.value)}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditingItem(null)}>Cancel</Button>
-          <Button onClick={handleEditSave} variant="contained">
-            Save
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+        <Dialog
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>{editModel?.sku ? 'Edit Item' : 'New Item'}</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              <TextField
+                label="SKU"
+                value={editModel.sku}
+                onChange={(e) => setEditModel({ ...editModel, sku: e.target.value })}
+              />
+              <TextField
+                label="Product Name"
+                value={editModel.product_name}
+                onChange={(e) =>
+                  setEditModel({ ...editModel, product_name: e.target.value })
+                }
+              />
+              <TextField
+                label="Status"
+                value={editModel.status}
+                onChange={(e) =>
+                  setEditModel({ ...editModel, status: e.target.value })
+                }
+              />
+              <TextField
+                label="Quantity"
+                type="number"
+                value={editModel.quantity}
+                onChange={(e) =>
+                  setEditModel({ ...editModel, quantity: Number(e.target.value) })
+                }
+              />
+              <TextField
+                label="Provider"
+                value={editModel.provider_name}
+                onChange={(e) =>
+                  setEditModel({ ...editModel, provider_name: e.target.value })
+                }
+              />
+              <TextField
+                label="Daily Sales"
+                type="number"
+                value={editModel.daily_sales_volume}
+                onChange={(e) =>
+                  setEditModel({
+                    ...editModel,
+                    daily_sales_volume: Number(e.target.value),
+                  })
+                }
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button variant="contained" onClick={handleSave}>
+              Save
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Card>
+    </AppTheme>
   );
 }
