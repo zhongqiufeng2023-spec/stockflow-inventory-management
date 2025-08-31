@@ -1,14 +1,10 @@
 import * as React from 'react';
 import { alpha } from '@mui/material/styles';
-
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-
-import Header from '../components/Header';
 import MainGrid from '../components/MainGrid';
 
-
-export default function BoardPage(props) {
+export default function BoardPage() {
     return (
         <Box
             component="main"
@@ -29,7 +25,7 @@ export default function BoardPage(props) {
                     mt: { xs: 8, md: 0 },
                 }}
             >
-                <Header />
+
                 <MainGrid />
             </Stack>
         </Box>

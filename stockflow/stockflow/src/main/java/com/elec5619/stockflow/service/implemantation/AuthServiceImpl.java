@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class AuthServiceImplementation implements AuthService {
+public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepo;
     private final PasswordEncoder encoder;
     private final JwtTokenService tokens;

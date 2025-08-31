@@ -56,22 +56,22 @@ function renderStatus(status) {
 }
 
 export const columns = [
-  { field: 'sku', headerName: 'SKU', flex: 1.5, minWidth: 200 },
-  { field: 'itemName', headerName: 'Item Name', flex: 1.5, minWidth: 200 },
+  { field: 'sku', headerName: 'SKU', flex: 1.5, minWidth: 50 },
+  { field: 'itemName', headerName: 'Item Name', flex: 1.5, minWidth: 100 },
   {
     field: 'status',
     headerName: 'Status',
-    flex: 0.5,
+    flex: 1,
     minWidth: 80,
     renderCell: (params) => renderStatus(params.value),
   },
   {
-    field: 'inventoryQuantity',
-    headerName: 'Inventory Quantity',
+    field: 'quantity',
+    headerName: 'Quantity',
     headerAlign: 'right',
     align: 'right',
     flex: 1,
-    minWidth: 80,
+    minWidth: 50,
   },
   {
     field: 'provider',
@@ -96,7 +96,7 @@ export const rows = [
     sku: 'TSH-A01-BLK-M',
     itemName: 'Classic Tee · Black · M',
     status: 'Adequate',
-    inventoryQuantity: 420,
+    quantity: 420,
     provider: 'Apex Apparel',
     orderDailySales: [
       12, 14, 10, 9, 11, 13, 15, 16, 14, 12,
@@ -109,7 +109,7 @@ export const rows = [
     sku: 'SOCK-LOWCUT-WHT-L',
     itemName: 'Low-Cut Socks · White · L',
     status: 'Normal',
-    inventoryQuantity: 85,
+    quantity: 85,
     provider: 'Apex Apparel',
     orderDailySales: [
       3, 2, 4, 3, 5, 4, 6, 5, 4, 5,
@@ -122,7 +122,7 @@ export const rows = [
     sku: 'MUG-420-SS',
     itemName: 'Stainless Mug · 420ml',
     status: 'Shortage',
-    inventoryQuantity: 12,
+    quantity: 12,
     provider: 'Pacific Housewares',
     orderDailySales: [
       8, 7, 6, 8, 9, 10, 11, 12, 13, 12,
@@ -135,7 +135,7 @@ export const rows = [
     sku: 'RICE-5KG-JS',
     itemName: 'Jasmine Rice · 5kg',
     status: 'Adequate',
-    inventoryQuantity: 320,
+    quantity: 320,
     provider: 'Golden Grain',
     orderDailySales: [
       20, 18, 19, 17, 18, 20, 22, 23, 21, 20,
@@ -148,7 +148,7 @@ export const rows = [
     sku: 'USB-C-1M',
     itemName: 'USB-C Cable · 1m',
     status: 'Normal',
-    inventoryQuantity: 140,
+    quantity: 140,
     provider: 'ByteWorks',
     orderDailySales: [
       6, 5, 6, 7, 6, 8, 9, 8, 7, 8,
@@ -163,10 +163,13 @@ export default function CustomizedDataGrid() {
   return (
     <DataGrid
       rows={rows}
-      columns={columns}
+      columns={columns.map(c => ({ ...c, align: 'left', headerAlign: 'left' }))}
       getRowClassName={(params) =>
         params.indexRelativeToCurrentPage % 2 === 0 ? 'even' : 'odd'
       }
+      sx={{
+        '& .MuiDataGrid-columnHeader, & .MuiDataGrid-cell': { justifyContent: 'flex-start' },
+      }}
       initialState={{
         pagination: { paginationModel: { pageSize: 20 } },
       }}

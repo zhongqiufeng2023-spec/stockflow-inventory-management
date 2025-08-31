@@ -18,7 +18,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class TenantServiceImplementation implements TenantService {
+public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepo;
     private final UserRepository userRepo;
