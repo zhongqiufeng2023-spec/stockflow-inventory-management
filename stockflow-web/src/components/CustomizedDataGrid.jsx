@@ -56,7 +56,7 @@ function renderStatus(status) {
 }
 
 export const columns = [
-  { field: 'sku', headerName: 'SKU', flex: 1.5, minWidth: 50 },
+  { field: 'id', headerName: 'ID', flex: 1.5, minWidth: 50 },
   { field: 'itemName', headerName: 'Item Name', flex: 1.5, minWidth: 100 },
   {
     field: 'status',
@@ -93,7 +93,6 @@ export const columns = [
 export const rows = [
   {
     id: 1,
-    sku: 'TSH-A01-BLK-M',
     itemName: 'Classic Tee · Black · M',
     status: 'Adequate',
     quantity: 420,
@@ -106,7 +105,6 @@ export const rows = [
   },
   {
     id: 2,
-    sku: 'SOCK-LOWCUT-WHT-L',
     itemName: 'Low-Cut Socks · White · L',
     status: 'Normal',
     quantity: 85,
@@ -119,7 +117,6 @@ export const rows = [
   },
   {
     id: 3,
-    sku: 'MUG-420-SS',
     itemName: 'Stainless Mug · 420ml',
     status: 'Shortage',
     quantity: 12,
@@ -132,7 +129,6 @@ export const rows = [
   },
   {
     id: 4,
-    sku: 'RICE-5KG-JS',
     itemName: 'Jasmine Rice · 5kg',
     status: 'Adequate',
     quantity: 320,
@@ -145,7 +141,6 @@ export const rows = [
   },
   {
     id: 5,
-    sku: 'USB-C-1M',
     itemName: 'USB-C Cable · 1m',
     status: 'Normal',
     quantity: 140,
