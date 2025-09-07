@@ -1,5 +1,6 @@
 package com.elec5619.stockflow.service.implemantation;
 
+import com.elec5619.stockflow.dto.TenantMemberResp;
 import com.elec5619.stockflow.dto.TenantRoleResp;
 import com.elec5619.stockflow.entity.Access;
 import com.elec5619.stockflow.entity.Tenant;
@@ -9,142 +10,181 @@ import com.elec5619.stockflow.repository.TenantRepository;
 import com.elec5619.stockflow.repository.UserRepository;
 import com.elec5619.stockflow.service.TenantService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.sql.DataSource;
-import java.sql.*;
 import java.util.List;
+import java.util.Locale;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepo;
     private final UserRepository userRepo;
     private final AccessRepository accessRepo;
-    private final DataSource dataSource;
-
-    private static final java.util.regex.Pattern SAFE_SCHEMA =
-            java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,62}");
-
-    private String toSchemaName(String tenantId) {
-        return "tenant_" + tenantId.trim();
-    }
-
-    private String quoteIdent(String ident) {
-        return "\"" + ident.replace("\"", "\"\"") + "\"";
-    }
-
-    private void ensureSchemaExists(Connection c, String schema) throws SQLException {
-        if (!SAFE_SCHEMA.matcher(schema).matches()) {
-            throw new SQLException("Invalid schema name: " + schema);
-        }
-        boolean exists;
-        try (PreparedStatement ps = c.prepareStatement(
-                "select 1 from pg_namespace where nspname = ?")) {
-            ps.setString(1, schema);
-            try (ResultSet rs = ps.executeQuery()) { exists = rs.next(); }
-        }
-        if (!exists) {
-            try (Statement st = c.createStatement()) {
-                st.execute("create schema " + quoteIdent(schema));
-            }
-        }
-    }
 
     @Override
+    @PreAuthorize("@accessGuard.isSelf(#ownerUserId)")
     @Transactional
     public Tenant createTenant(String name, String description, Long ownerUserId) {
-        var owner = userRepo.findById(ownerUserId).orElseThrow();
+        Objects.requireNonNull(ownerUserId, "ownerUserId");
+        String tName = Objects.requireNonNull(name, "name").strip();
+
+        var owner = userRepo.findById(ownerUserId)
+                .orElseThrow(() -> new NoSuchElementException("Owner user not found: " + ownerUserId));
 
         var t = new Tenant();
-        t.setName(name);
+        t.setName(tName);
         t.setDescription(description);
-        t = tenantRepo.save(t);
-
-        String schema = toSchemaName(String.valueOf(t.getId()));
-
-        try (Connection c = dataSource.getConnection()) {
-            ensureSchemaExists(c, schema);
-        } catch (SQLException e) {
-            tenantRepo.deleteById(t.getId());
-            throw new IllegalStateException("Create schema failed: " + e.getMessage(), e);
-        }
+        t = tenantRepo.saveAndFlush(t);
 
         var acc = new Access();
-        acc.setUser(owner);
         acc.setTenant(t);
+        acc.setUser(owner);
         acc.setRole(Role.OWNER);
-        accessRepo.save(acc);
 
+        accessRepo.saveAndFlush(acc);
         return t;
     }
 
     @Override
+    @PreAuthorize("@accessGuard.hasTenant(#tenantId) and hasRole('OWNER')")
     @Transactional
     public void addMember(Long tenantId, String userEmail, Role role) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        Objects.requireNonNull(role, "role");
         if (role == Role.OWNER) {
-            throw new IllegalStateException("Owner is the creator and cannot be added.");
+            throw new IllegalArgumentException("Owner is the creator and cannot be added.");
         }
-        var tenant = tenantRepo.findById(tenantId).orElseThrow();
-        String email = userEmail.toLowerCase();
-        var user = userRepo.findByEmail(email)
+        String email = Objects.requireNonNull(userEmail, "userEmail").strip().toLowerCase(Locale.ROOT);
+
+        var tenant = tenantRepo.findById(tenantId)
+                .orElseThrow(() -> new NoSuchElementException("Tenant not found: " + tenantId));
+
+        var user = userRepo.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + email));
+
         if (accessRepo.existsByTenant_IdAndUser_EmailIgnoreCase(tenantId, email)) {
             throw new IllegalStateException("User already in tenant");
         }
+
         var acc = new Access();
         acc.setUser(user);
         acc.setTenant(tenant);
-        acc.setRole(role); // ADMIN / MEMBER
+        acc.setRole(role);
+
+        try {
+            accessRepo.saveAndFlush(acc);
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalStateException("User already in tenant", e);
+        }
+    }
+
+    @Override
+    @PreAuthorize("@accessGuard.hasTenant(#tenantId) and hasRole('OWNER')")
+    @Transactional
+    public void updateMemberRole(Long tenantId, String userEmail, Role newRole) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        Objects.requireNonNull(newRole, "newRole");
+        if (newRole == Role.OWNER) {
+            throw new IllegalArgumentException("Cannot assign OWNER role.");
+        }
+        String email = Objects.requireNonNull(userEmail, "userEmail").strip().toLowerCase(Locale.ROOT);
+
+        var acc = accessRepo.findByTenant_IdAndUser_EmailIgnoreCase(tenantId, email)
+                .orElseThrow(() -> new NoSuchElementException("Membership not found for user: " + email));
+
+        if (acc.getRole() == Role.OWNER) {
+            throw new IllegalStateException("Cannot modify OWNER role.");
+        }
+        acc.setRole(newRole);
         accessRepo.save(acc);
     }
 
     @Override
-    @Transactional
-    public void updateMemberRole(Long tenantId, String userEmail, Role newRole) {
-        String email = userEmail.toLowerCase();
-        var acc = accessRepo.findByTenant_IdAndUser_EmailIgnoreCase(tenantId, email)
-                .orElseThrow(() -> new IllegalArgumentException("Membership not found: " + email));
-
-        if (acc.getRole() == Role.OWNER) {
-            throw new IllegalStateException("Cannot modify OWNER. OWNER is bound to the creator.");
-        }
-
-        if (newRole == Role.OWNER) {
-            throw new IllegalStateException("Cannot assign OWNER. OWNER is the creator only.");
-        }
-        if (acc.getRole() != newRole) {
-            acc.setRole(newRole); // ADMIN ↔ MEMBER
-        }
-    }
-
-    @Override
+    @PreAuthorize("@accessGuard.hasTenant(#tenantId) and hasRole('OWNER')")
     @Transactional
     public void removeMember(Long tenantId, Long userId) {
-        var acc = accessRepo.findByUser_IdAndTenant_Id(userId, tenantId)
-                .orElseThrow(() -> new IllegalArgumentException("Membership not found"));
+        Objects.requireNonNull(tenantId, "tenantId");
+        Objects.requireNonNull(userId, "userId");
+
+        var acc = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
+                .orElseThrow(() -> new NoSuchElementException("Membership not found for userId: " + userId));
+
         if (acc.getRole() == Role.OWNER) {
-            throw new IllegalStateException("Cannot remove OWNER. OWNER is the creator.");
+            throw new IllegalStateException("Cannot remove OWNER.");
         }
         accessRepo.delete(acc);
     }
 
-
     @Override
+    @PreAuthorize("@accessGuard.hasTenant(#tenantId)") // 只要当前JWT的tid==tenantId即可
     @Transactional(readOnly = true)
-    public List<Tenant> listTenantsOfUser(Long userId) {
-        return tenantRepo.findAllByUserId(userId);
+    public List<TenantMemberResp> listMembers(Long tenantId) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        return accessRepo.findMembersByTenantId(tenantId);
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @PreAuthorize("@accessGuard.hasTenant(#tenantId)")
+    public Tenant getTenantById(Long tenantId) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        return tenantRepo.findById(tenantId)
+                .orElseThrow(() -> new NoSuchElementException("Tenant not found: " + tenantId));
+    }
+
+    @Override
+    @PreAuthorize("@accessGuard.isSelf(#userId)")
     public List<TenantRoleResp> listTenantRoles(Long userId) {
-        return accessRepo.findTenantRolesByUserId(userId)
-                .stream()
-                .map(v -> new TenantRoleResp(v.getTenantId(), v.getRole()))
-                .toList();
+        Objects.requireNonNull(userId, "userId");
+        return accessRepo.findTenantRolesByUserId(userId);
+    }
+
+    @Override
+    @PreAuthorize("@accessGuard.hasTenant(#tenantId) and hasRole('OWNER')")
+    @Transactional
+    public Tenant updateTenant(Long tenantId, String newName, String newDescription) {
+        Objects.requireNonNull(tenantId, "tenantId");
+
+        var t = tenantRepo.findById(tenantId)
+                .orElseThrow(() -> new NoSuchElementException("Tenant not found: " + tenantId));
+
+        if (newName != null) {
+            String name = newName.strip();
+            if (name.isEmpty()) {
+                throw new IllegalArgumentException("Tenant name cannot be blank");
+            }
+            t.setName(name);
+        }
+        if (newDescription != null) {
+            t.setDescription(newDescription);
+        }
+
+        try {
+            return tenantRepo.saveAndFlush(t);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            throw new IllegalStateException("Tenant name already exists: " + newName, e);
+        }
+    }
+
+    @Override
+    @PreAuthorize("permitAll()")
+    @Transactional
+    public Tenant createTenantForBootstrap(String name, String description, Long ownerUserId) {
+        return createTenant(name, description, ownerUserId);
+    }
+
+    @Override
+    @PreAuthorize("permitAll()")
+    public List<TenantRoleResp> listTenantRolesForLogin(Long userId) {
+        Objects.requireNonNull(userId, "userId");
+        return accessRepo.findTenantRolesByUserId(userId);
     }
 }
 

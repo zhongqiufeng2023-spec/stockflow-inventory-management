@@ -3,6 +3,9 @@ package com.elec5619.stockflow.entity;
 import com.elec5619.stockflow.entity.type.OrderStatus;
 import jakarta.persistence.*;
 import lombok.Getter; import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import java.time.Instant;
 
 @Getter @Setter
@@ -19,9 +22,11 @@ public class SalesOrder {
     @Column(nullable = false, length = 255)
     private String address;
 
-    @Column(name="create_at", nullable = false)
-    private Instant createAt;
+    @CreationTimestamp
+    @Column(name="created_at", nullable = false)
+    private Instant createdAt;
 
-    @Column(name="update_at", nullable = false)
-    private Instant updateAt;
+    @UpdateTimestamp
+    @Column(name="updated_at", nullable = false)
+    private Instant updatedAt;
 }

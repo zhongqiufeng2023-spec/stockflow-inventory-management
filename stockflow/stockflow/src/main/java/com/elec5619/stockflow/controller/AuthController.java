@@ -1,7 +1,7 @@
 package com.elec5619.stockflow.controller;
 
-import com.elec5619.stockflow.dto.LoginRequest;
-import com.elec5619.stockflow.dto.RegisterRequest;
+import com.elec5619.stockflow.dto.LoginReq;
+import com.elec5619.stockflow.dto.RegisterReq;
 import com.elec5619.stockflow.dto.TokenResponse;
 import com.elec5619.stockflow.dto.UserResponse;
 import com.elec5619.stockflow.service.AuthService;
@@ -21,12 +21,12 @@ public class AuthController {
     private final AuthService auth;
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest req) {
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterReq req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(auth.register(req));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest req) {
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginReq req) {
         return ResponseEntity.ok(auth.login(req));
     }
 }
