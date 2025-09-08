@@ -2,6 +2,8 @@ package com.elec5619.stockflow.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter; import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.time.Instant;
 
 @Getter @Setter
@@ -16,16 +18,18 @@ public class StockLedger {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "sku", referencedColumnName = "sku", nullable = false)
+    @JoinColumn(name = "product_id", referencedColumnName = "id", nullable = false)
     private Product product;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "ref_order_item_id")
     private OrderItem refOrderItem;
 
-    @Column(name="create_by_id", nullable = false)
-    private Long createById;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by_id", referencedColumnName = "id", nullable = false)
+    private User user;
 
+    @CreationTimestamp
     @Column(name="create_at", nullable = false)
     private Instant createAt;
 

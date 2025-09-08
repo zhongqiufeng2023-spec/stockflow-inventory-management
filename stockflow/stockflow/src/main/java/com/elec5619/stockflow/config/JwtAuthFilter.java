@@ -1,10 +1,7 @@
 package com.elec5619.stockflow.config;
 
-import com.elec5619.stockflow.entity.User;
-import com.elec5619.stockflow.repository.UserRepository;
 import com.elec5619.stockflow.service.JwtTokenService;
 import com.elec5619.stockflow.tool.TenantContext;
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import lombok.RequiredArgsConstructor;
@@ -23,29 +20,44 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtTokenService tokens;
-    private final UserRepository userRepo;
 
     @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest req,
-                                    @NonNull HttpServletResponse res,
-                                    @NonNull FilterChain chain)
-            throws ServletException, IOException {
+    protected boolean shouldNotFilter(HttpServletRequest req) {
+        String p = req.getServletPath();
+        return p.startsWith("/api/auth/") || "/actuator/health".equals(p);
+    }
+
+    @Override
+    protected void doFilterInternal(
+            @NonNull HttpServletRequest req,
+            @NonNull HttpServletResponse res,
+            @NonNull FilterChain chain) throws ServletException, IOException {
+
         try {
-            String auth = req.getHeader("Authorization");
-            if (auth != null && auth.startsWith("Bearer ")) {
-                var claims = tokens.parse(auth.substring(7));
-                Long uid = Long.valueOf(claims.getSubject());
-                Long tid = claims.get("tid", Number.class).longValue();
-                String role = claims.get("role", String.class);
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                String auth = req.getHeader("Authorization");
+                if (auth != null && auth.startsWith("Bearer ")) {
+                    String raw = auth.substring(7);
+                    try {
+                        var claims = tokens.parse(raw);
+                        Long uid = Long.valueOf(claims.getSubject());
+                        Number tidNum = claims.get("tid", Number.class);
+                        String role = claims.get("role", String.class);
+                        if (tidNum != null && role != null) {
+                            Long tid = tidNum.longValue();
 
-                TenantContext.set(String.valueOf(tid));
+                            var principal = new JwtUser(uid, tid, role);
+                            var auths = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                            var token = new UsernamePasswordAuthenticationToken(principal, null, auths);
+                            token.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
+                            SecurityContextHolder.getContext().setAuthentication(token);
 
-                var user = userRepo.findById(uid).orElse(null);
-                if (user != null) {
-                    var auths = List.of(new SimpleGrantedAuthority("ROLE_" + role));
-                    var token = new UsernamePasswordAuthenticationToken(user, null, auths);
-                    token.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
-                    SecurityContextHolder.getContext().setAuthentication(token);
+                            TenantContext.set(String.valueOf(tid));
+
+                        }
+                    } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+                        res.setStatus(401); return;
+                    }
                 }
             }
             chain.doFilter(req, res);
@@ -54,4 +66,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
     }
 }
+
+
 

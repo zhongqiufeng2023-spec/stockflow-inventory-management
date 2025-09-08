@@ -1,34 +1,49 @@
 package com.elec5619.stockflow.entity;
 
 import jakarta.persistence.*;
+import jakarta.persistence.Table;
 import lombok.Getter; import lombok.Setter;
 import java.time.Instant;
+import jakarta.validation.constraints.*;
+import org.hibernate.annotations.*;
 
 @Getter @Setter
 @Entity
-@Table(name = "inventory",
-        indexes = @Index(name="ix_inventory_sku", columnList="sku"),
-        uniqueConstraints = @UniqueConstraint(name="uq_inventory_sku", columnNames="sku"))
+@Table(
+        name = "inventory",
+        uniqueConstraints = @UniqueConstraint(name="uq_inventory_product_id", columnNames="product_id")
+)
 public class Inventory {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "sku", referencedColumnName = "sku", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_id", nullable = false, unique = true)
     private Product product;
 
+    @PositiveOrZero
     @Column(name="reorder_point", nullable = false)
     private Integer reorderPoint;
 
+    @PositiveOrZero
     @Column(name="safety_level", nullable = false)
     private Integer safetyLevel;
 
-    @Column(name="stock_amount")
+    @PositiveOrZero
+    @Column(name="stock_amount", nullable = false)
     private Integer stockAmount;
 
-    @Column(name="create_at", nullable = false)
-    private Instant createAt;
+    @Version
+    private Integer version;
 
-    @Column(name="update_at", nullable = false)
-    private Instant updateAt;
+    @CreationTimestamp
+    @Column(name="created_at", nullable = false, updatable = false, columnDefinition = "timestamptz")
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(name="updated_at", nullable = false, columnDefinition = "timestamptz")
+    private Instant updatedAt;
 }
+

@@ -1,7 +1,7 @@
 package com.elec5619.stockflow.service.implemantation;
 
-import com.elec5619.stockflow.dto.LoginRequest;
-import com.elec5619.stockflow.dto.RegisterRequest;
+import com.elec5619.stockflow.dto.LoginReq;
+import com.elec5619.stockflow.dto.RegisterReq;
 import com.elec5619.stockflow.dto.TokenResponse;
 import com.elec5619.stockflow.dto.UserResponse;
 import com.elec5619.stockflow.entity.User;
@@ -24,7 +24,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public UserResponse register(RegisterRequest req) {
+    public UserResponse register(RegisterReq req) {
         String email = req.email().toLowerCase();
         if (userRepo.existsByEmail(email)) throw new IllegalStateException("email exists");
         var u = new User();
@@ -32,21 +32,19 @@ public class AuthServiceImpl implements AuthService {
         u.setEmail(email);
         u.setHashedPassword(encoder.encode(req.password()));
         var saved = userRepo.save(u);
-        tenantService.createTenant(u.getName()+"'s schema","",u.getId());
+        tenantService.createTenantForBootstrap(u.getName()+"'s default schema","",u.getId());
         return new UserResponse(saved.getId(), saved.getName(), saved.getEmail());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public TokenResponse login(LoginRequest req) {
+    public TokenResponse login(LoginReq req) {
         var u = userRepo.findByEmail(req.email().toLowerCase())
                 .filter(x -> encoder.matches(req.password(), x.getHashedPassword()))
                 .orElseThrow(() -> new IllegalArgumentException("bad credentials"));
-        var tenants = tenantService.listTenantRoles(u.getId());
+        var tenants = tenantService.listTenantRolesForLogin(u.getId());
         if (tenants.isEmpty()) throw new IllegalStateException("no tenants found");
-        var default_tenant_id = tenants.get(0).tenantId();
-        var default_tenant_role =  tenants.get(0).role();
-        return new TokenResponse(tokens.generate(u, default_tenant_id, default_tenant_role), new UserResponse(u.getId(), u.getName(), u.getEmail()));
+        return new TokenResponse(tokens.generate(u, tenants), new UserResponse(u.getId(), u.getName(), u.getEmail()));
     }
 }
 
