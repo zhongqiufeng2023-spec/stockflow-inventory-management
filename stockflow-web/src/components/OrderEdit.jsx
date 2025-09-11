@@ -15,6 +15,24 @@ import {
 import OrderForm from './OrderForm';
 import PageContainer from './PageContainer';
 
+function issuesToErrorMap(issues = []) {
+    const errors = {};
+    for (const i of issues) {
+        const path = i.path || [];
+        const msg = i.message;
+        if (path[0] === 'items' && Number.isInteger(path[1])) {
+            const idx = path[1];
+            const field = path[2] || '_';
+            if (!errors.items) errors.items = [];
+            if (!errors.items[idx]) errors.items[idx] = {};
+            errors.items[idx][field] = msg;
+        } else if (path[0]) {
+            errors[path[0]] = msg;
+        }
+    }
+    return errors;
+}
+
 function OrderEditForm({ initialValues, onSubmit }) {
     const navigate = useNavigate();
     const notifications = useNotifications();
@@ -23,6 +41,11 @@ function OrderEditForm({ initialValues, onSubmit }) {
         values: initialValues,
         errors: {},
     });
+
+
+    React.useEffect(() => {
+        setFormState({ values: initialValues, errors: {} });
+    }, [initialValues]);
 
     const setFormValues = React.useCallback((values) => {
         setFormState((prev) => ({ ...prev, values }));
@@ -37,12 +60,9 @@ function OrderEditForm({ initialValues, onSubmit }) {
             setFormValues(nextValues);
 
             const { issues } = validateOrder(nextValues) || { issues: [] };
-            setFormErrors({
-                ...formState.errors,
-                [name]: issues?.find((i) => i.path?.[0] === name)?.message,
-            });
+            setFormErrors(issuesToErrorMap(issues));
         },
-        [formState.values, formState.errors, setFormValues, setFormErrors]
+        [formState.values, setFormValues, setFormErrors]
     );
 
     const handleReset = React.useCallback(() => {
@@ -53,9 +73,7 @@ function OrderEditForm({ initialValues, onSubmit }) {
     const handleSubmit = React.useCallback(async () => {
         const { issues } = validateOrder(formState.values) || { issues: [] };
         if (issues?.length) {
-            setFormErrors(
-                Object.fromEntries(issues.map((i) => [i.path?.[0], i.message]))
-            );
+            setFormErrors(issuesToErrorMap(issues));
             return;
         }
         setFormErrors({});
@@ -95,7 +113,9 @@ OrderEditForm.propTypes = {
         address: PropTypes.string,
         items: PropTypes.arrayOf(
             PropTypes.shape({
+                id: PropTypes.number,
                 product_id: PropTypes.number,
+                product_name: PropTypes.string,
                 quantity: PropTypes.number,
                 unit_price: PropTypes.number,
             })
@@ -160,9 +180,7 @@ export default function OrderEdit() {
                 </Box>
             );
         }
-        return order ? (
-            <OrderEditForm initialValues={order} onSubmit={handleSubmit} />
-        ) : null;
+        return order ? <OrderEditForm initialValues={order} onSubmit={handleSubmit} /> : null;
     }, [isLoading, error, order, handleSubmit]);
 
     return (
@@ -174,7 +192,7 @@ export default function OrderEdit() {
                 { title: 'Edit' },
             ]}
         >
-            <Box sx={{ display: 'flex,', flex: 1 }}>{content}</Box>
+            <Box sx={{ display: 'flex', flex: 1 }}>{content}</Box>
         </PageContainer>
     );
 }

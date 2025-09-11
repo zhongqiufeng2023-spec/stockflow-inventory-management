@@ -1,4 +1,3 @@
-// src/components/OrderCreate.jsx
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import useNotifications from '../hooks/useNotifications/useNotifications';
@@ -16,6 +15,24 @@ const INITIAL_FORM_VALUES = {
     items: [],
 };
 
+function issuesToErrorMap(issues = []) {
+    const errors = {};
+    for (const i of issues) {
+        const path = i.path || [];
+        const msg = i.message;
+        if (path[0] === 'items' && Number.isInteger(path[1])) {
+            const idx = path[1];
+            const field = path[2] || '_';
+            if (!errors.items) errors.items = [];
+            if (!errors.items[idx]) errors.items[idx] = {};
+            errors.items[idx][field] = msg;
+        } else if (path[0]) {
+            errors[path[0]] = msg;
+        }
+    }
+    return errors;
+}
+
 export default function OrderCreate() {
     const navigate = useNavigate();
     const notifications = useNotifications();
@@ -24,7 +41,7 @@ export default function OrderCreate() {
         values: INITIAL_FORM_VALUES,
         errors: {},
     }));
-    const { values: formValues, errors: formErrors } = formState;
+    const { values: formValues } = formState;
 
     const setFormValues = React.useCallback((values) => {
         setFormState((prev) => ({ ...prev, values }));
@@ -38,13 +55,10 @@ export default function OrderCreate() {
             const nextValues = { ...formValues, [name]: value };
             setFormValues(nextValues);
 
-            const { issues } = validateOrder(nextValues);
-            setFormErrors({
-                ...formErrors,
-                [name]: issues?.find((i) => i.path?.[0] === name)?.message,
-            });
+            const { issues } = validateOrder(nextValues) || { issues: [] };
+            setFormErrors(issuesToErrorMap(issues));
         },
-        [formValues, formErrors, setFormValues, setFormErrors],
+        [formValues, setFormValues, setFormErrors],
     );
 
     const handleFormReset = React.useCallback(() => {
@@ -53,9 +67,9 @@ export default function OrderCreate() {
     }, [setFormValues, setFormErrors]);
 
     const handleFormSubmit = React.useCallback(async () => {
-        const { issues } = validateOrder(formValues);
+        const { issues } = validateOrder(formValues) || { issues: [] };
         if (issues?.length) {
-            setFormErrors(Object.fromEntries(issues.map((i) => [i.path?.[0], i.message])));
+            setFormErrors(issuesToErrorMap(issues));
             return;
         }
         setFormErrors({});
@@ -91,4 +105,5 @@ export default function OrderCreate() {
         </PageContainer>
     );
 }
+
 

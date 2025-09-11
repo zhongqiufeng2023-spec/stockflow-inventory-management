@@ -29,7 +29,10 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
         onChange(next);
     };
     const addRow = () =>
-        onChange([...(items || []), { product_id: '', quantity: 1, unit_price: 0 }]);
+        onChange([
+            ...(items || []),
+            { product_id: '', product_name: '', quantity: 1, unit_price: 0 },
+        ]);
     const delRow = (idx) => onChange(items.filter((_, i) => i !== idx));
 
     const INPUT_H = 40;
@@ -39,6 +42,10 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
         sx: { '& .MuiOutlinedInput-root': { height: INPUT_H } },
     };
 
+    const itemErrors = Array.isArray(error) ? error : [];
+    const listError = !Array.isArray(error) ? error : null;
+    const getErr = (idx, key) => itemErrors?.[idx]?.[key];
+
     return (
         <Stack spacing={1} sx={{ width: '100%' }}>
             {items.map((it, idx) => (
@@ -46,10 +53,10 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
                     key={idx}
                     sx={{
                         display: 'grid',
-                        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr auto' }, // 3 个输入 + 1 个按钮
+                        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr 1fr auto' },
                         columnGap: 1,
                         rowGap: 1,
-                        alignItems: 'end',
+                        alignItems: 'center',
                         width: '100%',
                     }}
                 >
@@ -58,8 +65,22 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
                         type="number"
                         value={it.product_id ?? ''}
                         onChange={(e) =>
-                            change(idx, 'product_id', e.target.value === '' ? '' : Number(e.target.value))
+                            change(
+                                idx,
+                                'product_id',
+                                e.target.value === '' ? '' : Number(e.target.value),
+                            )
                         }
+                        error={!!getErr(idx, 'product_id')}
+                        helperText={getErr(idx, 'product_id') ?? ' '}
+                        {...fieldProps}
+                    />
+                    <TextField
+                        label="Product Name"
+                        value={it.product_name ?? ''}
+                        onChange={(e) => change(idx, 'product_name', e.target.value)}
+                        error={!!getErr(idx, 'product_name')}
+                        helperText={getErr(idx, 'product_name') ?? ' '}
                         {...fieldProps}
                     />
                     <TextField
@@ -68,8 +89,14 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
                         value={it.quantity ?? ''}
                         slotProps={{ htmlInput: { min: 1, step: 1 } }}
                         onChange={(e) =>
-                            change(idx, 'quantity', e.target.value === '' ? '' : Number(e.target.value))
+                            change(
+                                idx,
+                                'quantity',
+                                e.target.value === '' ? '' : Number(e.target.value),
+                            )
                         }
+                        error={!!getErr(idx, 'quantity')}
+                        helperText={getErr(idx, 'quantity') ?? ' '}
                         {...fieldProps}
                     />
                     <TextField
@@ -78,8 +105,14 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
                         value={it.unit_price ?? ''}
                         slotProps={{ htmlInput: { min: 0, step: 0.01 } }}
                         onChange={(e) =>
-                            change(idx, 'unit_price', e.target.value === '' ? '' : Number(e.target.value))
+                            change(
+                                idx,
+                                'unit_price',
+                                e.target.value === '' ? '' : Number(e.target.value),
+                            )
                         }
+                        error={!!getErr(idx, 'unit_price')}
+                        helperText={getErr(idx, 'unit_price') ?? ' '}
                         {...fieldProps}
                     />
                     <Button
@@ -87,7 +120,7 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
                         color="error"
                         startIcon={<DeleteIcon />}
                         onClick={() => delRow(idx)}
-                        sx={{ height: INPUT_H, alignSelf: 'end', minWidth: 96 }}
+                        sx={{ height: INPUT_H, minWidth: 96, alignItems: 'center' }}
                     >
                         Del
                     </Button>
@@ -106,9 +139,9 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
                 >
                     Add item
                 </Button>
-                {error ? (
+                {listError ? (
                     <FormHelperText error sx={{ m: 0 }}>
-                        {error}
+                        {listError}
                     </FormHelperText>
                 ) : null}
             </Box>
@@ -119,7 +152,7 @@ function ItemsEditor({ value = [], onChange = () => { }, error }) {
 ItemsEditor.propTypes = {
     value: PropTypes.array,
     onChange: PropTypes.func,
-    error: PropTypes.string,
+    error: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
 };
 
 export default function OrderForm({
@@ -222,6 +255,7 @@ OrderForm.propTypes = {
             items: PropTypes.arrayOf(
                 PropTypes.shape({
                     product_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+                    product_name: PropTypes.string,
                     quantity: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
                     unit_price: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
                 })
@@ -235,6 +269,8 @@ OrderForm.propTypes = {
     submitButtonLabel: PropTypes.string.isRequired,
     backButtonPath: PropTypes.string,
 };
+
+
 
 
 

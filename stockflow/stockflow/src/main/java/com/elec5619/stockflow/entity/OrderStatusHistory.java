@@ -30,4 +30,5 @@ public class OrderStatusHistory {
     @Enumerated(EnumType.STRING)
     @Column(name="to_status", nullable = false, length = 32)
     private OrderStatus toStatus;
+
 }

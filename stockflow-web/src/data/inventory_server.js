@@ -2,6 +2,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 1,
         product_id: 1,
+        product_name: 'Product 1',
         reorder_point: 20,
         safety_level: 50,
         stock_amount: 120,
@@ -11,6 +12,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 2,
         product_id: 2,
+        product_name: 'Product 2',
         reorder_point: 15,
         safety_level: 40,
         stock_amount: 60,
@@ -20,6 +22,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 3,
         product_id: 3,
+        product_name: 'Product 3',
         reorder_point: 30,
         safety_level: 80,
         stock_amount: 200,
@@ -29,6 +32,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 4,
         product_id: 4,
+        product_name: 'Product 4',
         reorder_point: 10,
         safety_level: 25,
         stock_amount: 40,
@@ -38,6 +42,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 5,
         product_id: 5,
+        product_name: 'Product 5',
         reorder_point: 5,
         safety_level: 15,
         stock_amount: 8,
@@ -47,6 +52,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 6,
         product_id: 6,
+        product_name: 'Product 6',
         reorder_point: 12,
         safety_level: 30,
         stock_amount: 45,
@@ -56,6 +62,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 7,
         product_id: 8,
+        product_name: 'Product 8',
         reorder_point: 50,
         safety_level: 120,
         stock_amount: 300,
@@ -65,6 +72,7 @@ export const INITIAL_INVENTORY_STORE = [
     {
         id: 8,
         product_id: 9,
+        product_name: 'Product 9',
         reorder_point: 18,
         safety_level: 40,
         stock_amount: 22,
@@ -164,12 +172,16 @@ export function createOne(data) {
     if (data.reorder_point == null) throw new Error('Reorder point is required');
     if (data.safety_level == null) throw new Error('Safety level is required');
 
+    const product_name = String(data.product_name ?? '').trim();
+    if (!product_name) throw new Error('product_name is required');
+
     const now = new Date().toISOString();
     const nextId = store.reduce((m, r) => Math.max(m, Number(r.id)), 0) + 1;
 
     const newRow = {
         id: nextId,
         product_id: pid,
+        product_name,
         reorder_point: Number(data.reorder_point) || 0,
         safety_level: Number(data.safety_level) || 0,
         stock_amount: Number(data.stock_amount) || 0,
@@ -189,6 +201,8 @@ export async function updateOne(inventoryId, data) {
     const next = store.map((row) => {
         if (row.id !== idNum) return row;
 
+        let nextRow = { ...row };
+
         if (data.product_id != null) {
             const newPid = Number(data.product_id);
             if (!Number.isInteger(newPid) || newPid <= 0) {
@@ -197,17 +211,20 @@ export async function updateOne(inventoryId, data) {
             if (newPid !== row.product_id && store.some((r) => r.product_id === newPid)) {
                 throw new Error('This product already has an inventory row');
             }
-            row = { ...row, product_id: newPid };
+            nextRow.product_id = newPid;
+        }
+
+        if (data.product_name != null) {
+            const pn = String(data.product_name).trim();
+            if (!pn) throw new Error('product_name is required');
+            nextRow.product_name = pn;
         }
 
         updated = {
-            ...row,
-            reorder_point:
-                data.reorder_point != null ? Number(data.reorder_point) : row.reorder_point,
-            safety_level:
-                data.safety_level != null ? Number(data.safety_level) : row.safety_level,
-            stock_amount:
-                data.stock_amount != null ? Number(data.stock_amount) : row.stock_amount,
+            ...nextRow,
+            reorder_point: data.reorder_point != null ? Number(data.reorder_point) : nextRow.reorder_point,
+            safety_level: data.safety_level != null ? Number(data.safety_level) : nextRow.safety_level,
+            stock_amount: data.stock_amount != null ? Number(data.stock_amount) : nextRow.stock_amount,
             updated_at: new Date().toISOString(),
         };
         return updated;
@@ -233,6 +250,13 @@ export function validate(row) {
         issues.push({ message: 'product_id is required', path: ['product_id'] });
     }
 
+    const product_name = String(row?.product_name ?? '').trim();
+    if (!product_name) {
+        issues.push({ message: 'Product name is required', path: ['product_name'] });
+    } else if (product_name.length > 200) {
+        issues.push({ message: 'Product name is too long (max 200)', path: ['product_name'] });
+    }
+
     if (row.reorder_point == null || row.reorder_point === '') {
         issues.push({ message: 'Reorder point is required', path: ['reorder_point'] });
     } else if (!Number.isFinite(Number(row.reorder_point)) || Number(row.reorder_point) < 0) {
@@ -252,4 +276,5 @@ export function validate(row) {
 
     return { issues };
 }
+
 

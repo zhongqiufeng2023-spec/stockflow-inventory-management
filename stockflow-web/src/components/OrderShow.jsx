@@ -151,6 +151,7 @@ export default function OrderShow() {
                                         <thead>
                                             <tr>
                                                 <th>Product ID</th>
+                                                <th>Product Name</th>
                                                 <th>Quantity</th>
                                                 <th>Unit Price</th>
                                                 <th>Subtotal</th>
@@ -161,6 +162,7 @@ export default function OrderShow() {
                                                 order.items.map((it, i) => (
                                                     <tr key={i}>
                                                         <td>{it.product_id}</td>
+                                                        <td>{it.product_name || '-'}</td>
                                                         <td>{it.quantity}</td>
                                                         <td>{fmtMoney(it.unit_price)}</td>
                                                         <td>{fmtMoney(Number(it.quantity) * Number(it.unit_price))}</td>
@@ -168,7 +170,9 @@ export default function OrderShow() {
                                                 ))
                                             ) : (
                                                 <tr>
-                                                    <td colSpan={4} style={{ opacity: 0.6 }}>No items</td>
+                                                    <td colSpan={5} style={{ opacity: 0.6 }}>
+                                                        No items
+                                                    </td>
                                                 </tr>
                                             )}
                                         </tbody>

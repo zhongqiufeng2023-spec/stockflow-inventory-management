@@ -26,4 +26,6 @@ public class User {
     @Column(name = "hashed_password",nullable = false, length = 255)
     private String hashedPassword;
 
+    @Version
+    private Long version;
 }

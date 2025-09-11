@@ -116,7 +116,7 @@ export default function InventoryList() {
   const handleRowDelete = React.useCallback(
     (row) => async () => {
       const confirmed = await dialogs.confirm(
-        `Delete record for Product #${row.product_id}?`,
+        `Delete record for Product #${row.product_id} (${row.product_name})?`,
         { title: 'Delete inventory row?', severity: 'error', okText: 'Delete', cancelText: 'Cancel' },
       );
       if (!confirmed) return;
@@ -141,8 +141,8 @@ export default function InventoryList() {
   const safeFmt = (raw) => (raw ? dayjs(raw).format('YYYY-MM-DD HH:mm') : '-');
   const columns = React.useMemo(
     () => [
-      { field: 'id', headerName: 'ID', minWidth: 80, type: 'number' },
       { field: 'product_id', headerName: 'Product ID', minWidth: 110, type: 'number' },
+      { field: 'product_name', headerName: 'Product Name', minWidth: 180 }, // ✅ 新增
       { field: 'reorder_point', headerName: 'Reorder Point', minWidth: 120, type: 'number' },
       { field: 'safety_level', headerName: 'Safety Level', minWidth: 120, type: 'number' },
       { field: 'stock_amount', headerName: 'Stock', minWidth: 100, type: 'number' },
@@ -169,7 +169,13 @@ export default function InventoryList() {
         align: 'right',
         getActions: ({ row }) => [
           <GridActionsCellItem key="edit" icon={<EditIcon />} label="Edit" onClick={handleRowEdit(row)} />,
-          <GridActionsCellItem key="delete" icon={<DeleteIcon />} label="Delete" onClick={handleRowDelete(row)} />,
+          <GridActionsCellItem
+            key="delete"
+            icon={<DeleteIcon />}
+            label="Delete"
+            onClick={handleRowDelete(row)}
+            sx={{ color: 'error.main' }}
+          />,
         ],
       },
     ],
@@ -228,6 +234,7 @@ export default function InventoryList() {
             onRowClick={handleRowClick}
             loading={isLoading}
             initialState={initialState}
+            showToolbar
             pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
             sx={{
               [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: { outline: 'transparent' },

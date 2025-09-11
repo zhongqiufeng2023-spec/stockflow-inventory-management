@@ -31,4 +31,7 @@ public class OrderItem {
     @PositiveOrZero
     @Column(name="unit_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
+
+    @Version
+    private Long version;
 }

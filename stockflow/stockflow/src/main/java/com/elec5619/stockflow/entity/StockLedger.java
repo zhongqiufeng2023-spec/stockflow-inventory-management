@@ -35,4 +35,5 @@ public class StockLedger {
 
     @Column(name="quantity_delta", nullable = false)
     private Integer quantityDelta;
+
 }

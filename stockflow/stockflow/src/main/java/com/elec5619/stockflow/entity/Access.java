@@ -28,4 +28,6 @@ public class Access {
     @Column(nullable = false, length = 16)
     private Role role = Role.MEMBER;
 
+    @Version
+    private Long version;
 }

@@ -412,24 +412,12 @@ export const inputsCustomizations = {
             borderColor: gray[500],
           },
         }),
-        variants: [
-          {
-            props: {
-              size: 'small',
-            },
-            style: {
-              height: '2.25rem',
-            },
-          },
-          {
-            props: {
-              size: 'medium',
-            },
-            style: {
-              height: '2.5rem',
-            },
-          },
-        ],
+        '&:not(.MuiInputBase-multiline).MuiOutlinedInput-sizeSmall': { height: '2.25rem' },
+        '&:not(.MuiInputBase-multiline).MuiOutlinedInput-sizeMedium': { height: '2.5rem' },
+
+
+        '&.MuiInputBase-multiline': { height: 'auto', padding: 0, alignItems: 'stretch' },
+        '& .MuiInputBase-inputMultiline': { padding: '8px 12px' },
       }),
       notchedOutline: {
         border: 'none',

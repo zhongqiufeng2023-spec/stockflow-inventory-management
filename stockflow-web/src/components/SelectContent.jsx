@@ -38,16 +38,16 @@ export default function SelectContent() {
         },
       }}
     >
-      <ListSubheader sx={{ pt: 0 }}>Current Databases</ListSubheader>
+      <ListSubheader sx={{ pt: 0 }}>Current Tenants</ListSubheader>
       <MenuItem value="">
-        <ListItemText primary="Default Database" />
+        <ListItemText primary="Default Tenant" />
       </MenuItem>
       <Divider sx={{ mx: -1 }} />
       <MenuItem value={40}>
         <ListItemIcon>
           <AddRoundedIcon />
         </ListItemIcon>
-        <ListItemText primary="Add database" />
+        <ListItemText primary="Add Tenant" />
       </MenuItem>
     </Select>
   );

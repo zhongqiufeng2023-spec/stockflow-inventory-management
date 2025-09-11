@@ -10,7 +10,7 @@ import {
   getOne as getInventoryRow,
   updateOne as updateInventoryRow,
   validate as validateInventory,
-} from '../data/inventory_server'; // ✅ 路径修正
+} from '../data/inventory_server';
 
 import InventoryForm from './InventoryForm';
 import PageContainer from './PageContainer';
@@ -23,6 +23,10 @@ function InventoryEditForm({ initialValues, onSubmit }) {
     values: initialValues,
     errors: {},
   });
+
+  React.useEffect(() => {
+    setFormState({ values: initialValues, errors: {} });
+  }, [initialValues]);
 
   const setFormValues = React.useCallback((values) => {
     setFormState((prev) => ({ ...prev, values }));
@@ -89,7 +93,8 @@ function InventoryEditForm({ initialValues, onSubmit }) {
 InventoryEditForm.propTypes = {
   initialValues: PropTypes.shape({
     id: PropTypes.number.isRequired,
-    product_id: PropTypes.number.isRequired,   // ✅ 用 product_id
+    product_id: PropTypes.number.isRequired,
+    product_name: PropTypes.string,
     reorder_point: PropTypes.number,
     safety_level: PropTypes.number,
     stock_amount: PropTypes.number,
@@ -118,9 +123,7 @@ export default function InventoryEdit() {
     setIsLoading(false);
   }, [id]);
 
-  React.useEffect(() => {
-    loadData();
-  }, [loadData]);
+  React.useEffect(() => { loadData(); }, [loadData]);
 
   const handleSubmit = React.useCallback(
     async (values) => {
@@ -163,5 +166,6 @@ export default function InventoryEdit() {
     </PageContainer>
   );
 }
+
 
 

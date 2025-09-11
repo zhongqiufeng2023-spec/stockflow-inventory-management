@@ -10,10 +10,6 @@ import TextField from '@mui/material/TextField';
 import useEventCallback from '@mui/utils/useEventCallback';
 import DialogsContext from './DialogsContext';
 
-/**
- * The props that are passed to a dialog component.
- */
-
 function useDialogLoadingButton(onClose) {
   const [loading, setLoading] = React.useState(false);
   const handleClick = async () => {
@@ -47,22 +43,8 @@ function AlertDialog({ open, payload, onClose }) {
 }
 
 AlertDialog.propTypes = {
-  /**
-   * A function to call when the dialog should be closed. If the dialog has a return
-   * value, it should be passed as an argument to this function. You should use the promise
-   * that is returned to show a loading state while the dialog is performing async actions
-   * on close.
-   * @param result The result to return from the dialog.
-   * @returns A promise that resolves when the dialog can be fully closed.
-   */
   onClose: PropTypes.func.isRequired,
-  /**
-   * Whether the dialog is open.
-   */
   open: PropTypes.bool.isRequired,
-  /**
-   * The payload that was passed when the dialog was opened.
-   */
   payload: PropTypes.shape({
     msg: PropTypes.node,
     okText: PropTypes.node,
@@ -94,22 +76,8 @@ function ConfirmDialog({ open, payload, onClose }) {
 }
 
 ConfirmDialog.propTypes = {
-  /**
-   * A function to call when the dialog should be closed. If the dialog has a return
-   * value, it should be passed as an argument to this function. You should use the promise
-   * that is returned to show a loading state while the dialog is performing async actions
-   * on close.
-   * @param result The result to return from the dialog.
-   * @returns A promise that resolves when the dialog can be fully closed.
-   */
   onClose: PropTypes.func.isRequired,
-  /**
-   * Whether the dialog is open.
-   */
   open: PropTypes.bool.isRequired,
-  /**
-   * The payload that was passed when the dialog was opened.
-   */
   payload: PropTypes.shape({
     cancelText: PropTypes.node,
     msg: PropTypes.node,
@@ -186,22 +154,8 @@ function PromptDialog({ open, payload, onClose }) {
 }
 
 PromptDialog.propTypes = {
-  /**
-   * A function to call when the dialog should be closed. If the dialog has a return
-   * value, it should be passed as an argument to this function. You should use the promise
-   * that is returned to show a loading state while the dialog is performing async actions
-   * on close.
-   * @param result The result to return from the dialog.
-   * @returns A promise that resolves when the dialog can be fully closed.
-   */
   onClose: PropTypes.func.isRequired,
-  /**
-   * Whether the dialog is open.
-   */
   open: PropTypes.bool.isRequired,
-  /**
-   * The payload that was passed when the dialog was opened.
-   */
   payload: PropTypes.shape({
     cancelText: PropTypes.node,
     msg: PropTypes.node,

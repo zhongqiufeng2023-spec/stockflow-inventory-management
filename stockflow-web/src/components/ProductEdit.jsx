@@ -13,7 +13,6 @@ import {
 import ProductForm from './ProductForm';
 import PageContainer from './PageContainer';
 
-/* --------- 子组件：包一层校验/提交逻辑 --------- */
 function ProductEditForm({ initialValues, onSubmit }) {
   const navigate = useNavigate();
   const notifications = useNotifications();
@@ -96,9 +95,8 @@ ProductEditForm.propTypes = {
   onSubmit: PropTypes.func.isRequired,
 };
 
-/* ---------------- 页面：加载 + 渲染 ---------------- */
 export default function ProductEdit() {
-  const { id } = useParams(); // 路由：/home/product/:id
+  const { id } = useParams();
 
   const [product, setProduct] = React.useState(null);
   const [isLoading, setIsLoading] = React.useState(true);

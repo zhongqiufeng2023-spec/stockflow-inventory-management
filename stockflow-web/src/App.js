@@ -4,13 +4,7 @@ import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
 import BoardPage from './pages/BoardPage';
 import CRUDPage from './pages/CRUDPage';
-import OrderPage from './pages/OrderPage';
-import TeamPage from './pages/TeamPage';
 import RegisterPage from './pages/RegisterPage';
-import AccountPage from './pages/AccountPage';
-import SettingsPage from './pages/SettingsPage';
-import AddAccountPage from './pages/AddAccountPage';
-import LogoutPage from './pages/LogoutPage';
 import { Navigate } from 'react-router-dom';
 import ProductList from './components/ProductList';
 import ProductCreate from './components/ProductCreate';
@@ -24,6 +18,15 @@ import OrderList from './components/OrderList';
 import OrderCreate from './components/OrderCreate';
 import OrderEdit from './components/OrderEdit';
 import OrderShow from './components/OrderShow.jsx';
+import LedgerPage from './pages/LedgerPage.jsx';
+import HistoryPage from './pages/HistoryPage.jsx';
+import AccessList from './components/AccessList.jsx';
+import AccessCreate from './components/AccessCreate.jsx';
+import AccessShow from './components/AccessShow.jsx';
+import AccessEdit from './components/AccessEdit.jsx';
+import TenantShow from './components/TenantShow.jsx';
+import TenantEdit from './components/TenantEdit.jsx';
+
 
 function App() {
   return (
@@ -50,16 +53,21 @@ function App() {
           <Route path=":id" element={<OrderShow />} />
           <Route path=":id/edit" element={<OrderEdit />} />
         </Route>
+        <Route path="access" element={<CRUDPage />}>
+          <Route index element={<AccessList />} />
+          <Route path="new" element={<AccessCreate />} />
+          <Route path=":id" element={<AccessShow />} />
+          <Route path=":id/edit" element={<AccessEdit />} />
+        </Route>
+        <Route path="ledger" element={<LedgerPage />} />
+        <Route path="history" element={<HistoryPage />} />
+        <Route path="tenant" element={<CRUDPage />}>
+          <Route index element={<TenantShow />} />
+          <Route path="edit" element={<TenantEdit />} />
+        </Route>
 
-
-        <Route path="order" element={<OrderPage />} />
-        <Route path="team" element={<TeamPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-      <Route path="/account" element={<AccountPage />} />
-      <Route path="/settings" element={<SettingsPage />} />
-      <Route path="/add-account" element={<AddAccountPage />} />
-      <Route path="/logout" element={<LogoutPage />} />
     </Routes>
   );
 }

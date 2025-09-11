@@ -45,5 +45,6 @@ public class Inventory {
     @UpdateTimestamp
     @Column(name="updated_at", nullable = false, columnDefinition = "timestamptz")
     private Instant updatedAt;
+
 }
 

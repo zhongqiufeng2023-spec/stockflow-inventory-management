@@ -161,7 +161,7 @@ export default function ProductList() {
         align: 'right',
         getActions: ({ row }) => [
           <GridActionsCellItem key="edit-item" icon={<EditIcon />} label="Edit" onClick={handleRowEdit(row)} />,
-          <GridActionsCellItem key="delete-item" icon={<DeleteIcon />} label="Delete" onClick={handleRowDelete(row)} />,
+          <GridActionsCellItem key="delete-item" icon={<DeleteIcon />} label="Delete" onClick={handleRowDelete(row)} sx={{ color: 'error.main' }} />,
         ],
       },
     ],

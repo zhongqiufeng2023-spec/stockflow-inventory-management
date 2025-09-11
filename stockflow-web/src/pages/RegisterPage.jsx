@@ -193,6 +193,7 @@ export default function RegisterPage(props) {
                             fullWidth
                             variant="contained"
                             onClick={validateInputs}
+                            color="secondary"
                         >
                             Sign up
                         </Button>

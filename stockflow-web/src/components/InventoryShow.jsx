@@ -43,9 +43,7 @@ export default function InventoryShow() {
     setIsLoading(false);
   }, [id]);
 
-  React.useEffect(() => {
-    loadData();
-  }, [loadData]);
+  React.useEffect(() => { loadData(); }, [loadData]);
 
   const handleEdit = React.useCallback(() => {
     navigate(`/home/inventory/${id}/edit`);
@@ -53,27 +51,24 @@ export default function InventoryShow() {
 
   const handleDelete = React.useCallback(async () => {
     if (!row) return;
-    const ok = await dialogs.confirm(`Delete inventory row #${id}?`, {
-      title: 'Delete inventory row?',
-      severity: 'error',
-      okText: 'Delete',
-      cancelText: 'Cancel',
-    });
+    const ok = await dialogs.confirm(
+      `Delete record for Product #${row.product_id}${row.product_name ? ` (${row.product_name})` : ''}?`,
+      {
+        title: 'Delete inventory row?',
+        severity: 'error',
+        okText: 'Delete',
+        cancelText: 'Cancel',
+      },
+    );
     if (!ok) return;
 
     setIsLoading(true);
     try {
       await deleteInventoryRow(Number(id));
-      notifications.show('Inventory row deleted.', {
-        severity: 'success',
-        autoHideDuration: 3000,
-      });
+      notifications.show('Inventory row deleted.', { severity: 'success', autoHideDuration: 3000 });
       navigate('/home/inventory');
     } catch (e) {
-      notifications.show(`Failed to delete. Reason: ${e.message}`, {
-        severity: 'error',
-        autoHideDuration: 3000,
-      });
+      notifications.show(`Failed to delete. Reason: ${e.message}`, { severity: 'error', autoHideDuration: 3000 });
     }
     setIsLoading(false);
   }, [row, id, navigate, notifications, dialogs]);
@@ -103,16 +98,18 @@ export default function InventoryShow() {
         <Grid container spacing={2} sx={{ width: '100%' }}>
           <Grid size={{ xs: 12, sm: 6 }}>
             <Paper sx={{ px: 2, py: 1 }}>
-              <Typography variant="overline">ID</Typography>
-              <Typography variant="body1" sx={{ mb: 1 }}>{row.id}</Typography>
-            </Paper>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <Paper sx={{ px: 2, py: 1 }}>
               <Typography variant="overline">Product ID</Typography>
               <Typography variant="body1" sx={{ mb: 1 }}>{row.product_id}</Typography>
             </Paper>
           </Grid>
+
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Paper sx={{ px: 2, py: 1 }}>
+              <Typography variant="overline">Product Name</Typography>
+              <Typography variant="body1" sx={{ mb: 1 }}>{row.product_name || '-'}</Typography>
+            </Paper>
+          </Grid>
+
           <Grid size={{ xs: 12, sm: 6 }}>
             <Paper sx={{ px: 2, py: 1 }}>
               <Typography variant="overline">Reorder point</Typography>
@@ -179,4 +176,5 @@ export default function InventoryShow() {
     </PageContainer>
   );
 }
+
 

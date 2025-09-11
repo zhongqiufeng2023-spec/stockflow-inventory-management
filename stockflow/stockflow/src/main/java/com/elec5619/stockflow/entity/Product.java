@@ -25,4 +25,7 @@ public class Product {
     @PositiveOrZero
     @Column(name = "price", nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
+
+    @Version
+    private Long version;
 }

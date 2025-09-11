@@ -9,8 +9,8 @@ export const INITIAL_ORDERS_STORE = [
         created_at: '2025-01-02T08:00:00.000Z',
         updated_at: '2025-01-02T08:00:00.000Z',
         items: [
-            { id: 1, order_id: 1, product_id: 1, quantity: 2, unit_price: 12.49 },
-            { id: 2, order_id: 1, product_id: 5, quantity: 1, unit_price: 199.00 },
+            { id: 1, order_id: 1, product_id: 1, product_name: 'Product 1', quantity: 2, unit_price: 12.49 },
+            { id: 2, order_id: 1, product_id: 5, product_name: 'Product 5', quantity: 1, unit_price: 199.00 },
         ],
     },
     {
@@ -20,7 +20,7 @@ export const INITIAL_ORDERS_STORE = [
         created_at: '2025-01-05T10:00:00.000Z',
         updated_at: '2025-01-06T12:30:00.000Z',
         items: [
-            { id: 3, order_id: 2, product_id: 3, quantity: 4, unit_price: 8.50 },
+            { id: 3, order_id: 2, product_id: 3, product_name: 'Product 3', quantity: 4, unit_price: 8.50 },
         ],
     },
 ];
@@ -51,6 +51,12 @@ export function validate(order) {
         order.items.forEach((it, idx) => {
             if (!Number.isInteger(Number(it.product_id)) || Number(it.product_id) <= 0) {
                 issues.push({ path: ['items', idx, 'product_id'], message: 'product_id must be positive int' });
+            }
+            const pn = String(it.product_name ?? '').trim();
+            if (!pn) {
+                issues.push({ path: ['items', idx, 'product_name'], message: 'product_name is required' });
+            } else if (pn.length > 200) {
+                issues.push({ path: ['items', idx, 'product_name'], message: 'product_name too long (max 200)' });
             }
             if (!Number.isInteger(Number(it.quantity)) || Number(it.quantity) <= 0) {
                 issues.push({ path: ['items', idx, 'quantity'], message: 'quantity must be positive int' });
@@ -112,13 +118,17 @@ export async function createOne(data) {
     const nextId = store.reduce((m, r) => Math.max(m, Number(r.id)), 0) + 1;
 
     let maxItemId = store.flatMap(o => o.items ?? []).reduce((m, i) => Math.max(m, i.id || 0), 0);
-    const items = (data.items || []).map(it => ({
-        id: ++maxItemId,
-        order_id: nextId,
-        product_id: Number(it.product_id),
-        quantity: Number(it.quantity),
-        unit_price: Number(it.unit_price),
-    }));
+    const items = (data.items || []).map(it => {
+        const pn = String(it.product_name ?? '').trim();
+        return {
+            id: ++maxItemId,
+            order_id: nextId,
+            product_id: Number(it.product_id),
+            product_name: pn,
+            quantity: Number(it.quantity),
+            unit_price: Number(it.unit_price),
+        };
+    });
 
     const row = {
         id: nextId,
@@ -150,13 +160,17 @@ export async function updateOne(id, data) {
         if (issues.length) throw new Error(issues[0].message);
 
         let maxItemId = store.flatMap(o => o.items ?? []).reduce((m, i) => Math.max(m, i.id || 0), 0);
-        draft.items = draft.items.map(it => ({
-            id: it.id ?? ++maxItemId,
-            order_id: intId,
-            product_id: Number(it.product_id),
-            quantity: Number(it.quantity),
-            unit_price: Number(it.unit_price),
-        }));
+        draft.items = draft.items.map(it => {
+            const pn = String(it.product_name ?? '').trim();
+            return {
+                id: it.id ?? ++maxItemId,
+                order_id: intId,
+                product_id: Number(it.product_id),
+                product_name: pn,
+                quantity: Number(it.quantity),
+                unit_price: Number(it.unit_price),
+            };
+        });
 
         updated = { ...draft, updated_at: new Date().toISOString() };
         return updated;

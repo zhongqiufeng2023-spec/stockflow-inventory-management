@@ -192,7 +192,7 @@ export default function OrderList() {
                 align: 'right',
                 getActions: ({ row }) => [
                     <GridActionsCellItem key="edit" icon={<EditIcon />} label="Edit" onClick={handleRowEdit(row)} />,
-                    <GridActionsCellItem key="delete" icon={<DeleteIcon />} label="Delete" onClick={handleRowDelete(row)} />,
+                    <GridActionsCellItem key="delete" icon={<DeleteIcon />} label="Delete" onClick={handleRowDelete(row)} sx={{ color: 'error.main' }} />,
                 ],
             },
         ],
@@ -247,6 +247,7 @@ export default function OrderList() {
                         onRowClick={handleRowClick}
                         loading={isLoading}
                         initialState={initialState}
+                        showToolbar
                         pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
                         sx={{
                             [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: { outline: 'transparent' },

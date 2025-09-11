@@ -40,6 +40,11 @@ function InventoryForm(props) {
     onFieldChange(name, value === '' ? null : parseInt(value, 10));
   }, [onFieldChange]);
 
+  const handleTextFieldChange = React.useCallback((e) => {
+    const { name, value } = e.target;
+    onFieldChange(name, value);
+  }, [onFieldChange]);
+
   const handleReset = React.useCallback(() => {
     if (onReset) onReset(formValues);
   }, [formValues, onReset]);
@@ -59,6 +64,7 @@ function InventoryForm(props) {
     >
       <FormGroup>
         <Grid container spacing={2} sx={{ mb: 2, width: '100%' }}>
+
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <TextField
               type="number"
@@ -69,6 +75,18 @@ function InventoryForm(props) {
               error={!!formErrors.product_id}
               helperText={formErrors.product_id ?? ' '}
               slotProps={{ htmlInput: { step: 1, min: 1 } }}
+              fullWidth
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
+            <TextField
+              value={formValues.product_name ?? ''}
+              onChange={handleTextFieldChange}
+              name="product_name"
+              label="Product Name"
+              error={!!formErrors.product_name}
+              helperText={formErrors.product_name ?? ' '}
               fullWidth
             />
           </Grid>
@@ -134,12 +152,14 @@ InventoryForm.propTypes = {
   formState: PropTypes.shape({
     errors: PropTypes.shape({
       product_id: PropTypes.string,
+      product_name: PropTypes.string,
       reorder_point: PropTypes.string,
       safety_level: PropTypes.string,
       stock_amount: PropTypes.string,
     }).isRequired,
     values: PropTypes.shape({
       product_id: PropTypes.number,
+      product_name: PropTypes.string,
       reorder_point: PropTypes.number,
       safety_level: PropTypes.number,
       stock_amount: PropTypes.number,

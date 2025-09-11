@@ -10,6 +10,7 @@ import PageContainer from './PageContainer';
 
 const INITIAL_FORM_VALUES = {
   product_id: null,
+  product_name: '',
   reorder_point: 0,
   safety_level: 0,
   stock_amount: 0,
@@ -92,5 +93,6 @@ export default function InventoryCreate() {
     </PageContainer>
   );
 }
+
 
 

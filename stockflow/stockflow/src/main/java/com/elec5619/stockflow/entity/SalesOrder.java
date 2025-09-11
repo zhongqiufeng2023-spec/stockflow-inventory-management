@@ -29,4 +29,7 @@ public class SalesOrder {
     @UpdateTimestamp
     @Column(name="updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Version
+    private Long version;
 }
