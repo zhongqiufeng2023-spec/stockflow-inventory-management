@@ -8,7 +8,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import SelectContent from './SelectContent';
 import MenuContent from './MenuContent';
-import OptionsMenu from './OptionsMenu';
+import IconButton from '@mui/material/IconButton';
+import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 
 const drawerWidth = 240;
 
@@ -78,7 +79,9 @@ export default function SideMenu() {
             riley@email.com
           </Typography>
         </Box>
-        <OptionsMenu />
+        <IconButton aria-label="logout" size="small">
+          <LogoutRoundedIcon fontSize="inherit" />
+        </IconButton>
       </Stack>
     </Drawer>
   );

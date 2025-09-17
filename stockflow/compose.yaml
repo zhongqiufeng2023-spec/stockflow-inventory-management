@@ -1,0 +1,8 @@
+services:
+  redis:
+    image: redis:latest
+    ports: ["6379:6379"]
+    command: ["redis-server", "--appendonly","no","--maxmemory","2gb","--maxmemory-policy","allkeys-lfu"]
+    labels:
+      org.springframework.boot.service-connection: redis
+

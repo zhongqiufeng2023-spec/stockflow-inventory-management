@@ -2,8 +2,6 @@ export const INITIAL_TENANT = {
     id: 1,
     name: 'Demo Tenant',
     description: 'This is your tenant description.',
-    created_at: '2025-01-01T00:00:00.000Z',
-    updated_at: '2025-01-01T00:00:00.000Z',
 };
 
 const STORAGE_KEY = 'tenant-store';
@@ -18,8 +16,6 @@ export function getTenantStore() {
             id: Number(obj.id) || INITIAL_TENANT.id,
             name: String(obj.name ?? '').trim(),
             description: String(obj.description ?? ''),
-            created_at: obj.created_at ?? INITIAL_TENANT.created_at,
-            updated_at: obj.updated_at ?? INITIAL_TENANT.updated_at,
         };
     } catch {
         return INITIAL_TENANT;
