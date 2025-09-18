@@ -12,7 +12,8 @@ import Stack from '@mui/material/Stack';
 import MuiCard from '@mui/material/Card';
 import { styled } from '@mui/material/styles';
 import AppTheme from '../shared-theme/AppTheme';
-
+import { registerApi, loginApi, listMyTenants } from '../data/user_server';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 const Card = styled(MuiCard)(({ theme }) => ({
     display: 'flex',
@@ -63,56 +64,49 @@ export default function RegisterPage(props) {
     const [passwordErrorMessage, setPasswordErrorMessage] = React.useState('');
     const [nameError, setNameError] = React.useState(false);
     const [nameErrorMessage, setNameErrorMessage] = React.useState('');
+    const [submitMsg, setSubmitMsg] = React.useState('');
+    const [loading, setLoading] = React.useState(false);
+    const navigate = useNavigate();
 
-    const validateInputs = () => {
-        const email = document.getElementById('email');
-        const password = document.getElementById('password');
-        const name = document.getElementById('name');
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setSubmitMsg('');
+        setLoading(true);
 
-        let isValid = true;
+        const form = new FormData(event.currentTarget);
+        const name = String(form.get('name') || '').trim();
+        const email = String(form.get('email') || '').trim();
+        const password = String(form.get('password') || '');
 
-        if (!email.value || !/\S+@\S+\.\S+/.test(email.value)) {
-            setEmailError(true);
-            setEmailErrorMessage('Please enter a valid email address.');
-            isValid = false;
-        } else {
-            setEmailError(false);
-            setEmailErrorMessage('');
+        let ok = true;
+        if (!name) { setNameError(true); setNameErrorMessage('Name is required.'); ok = false; }
+        else { setNameError(false); setNameErrorMessage(''); }
+
+        if (!/\S+@\S+\.\S+/.test(email)) { setEmailError(true); setEmailErrorMessage('Please enter a valid email address.'); ok = false; }
+        else { setEmailError(false); setEmailErrorMessage(''); }
+
+        if (!password || password.length < 6) { setPasswordError(true); setPasswordErrorMessage('Password must be at least 6 characters long.'); ok = false; }
+        else { setPasswordError(false); setPasswordErrorMessage(''); }
+
+        if (!ok) { setLoading(false); return; }
+
+        try {
+            setSubmitMsg('Signing up…');
+            console.log('Registering', { name, email, password: '••••••' });
+            await registerApi({ name, email, password });
+            const { token } = await loginApi({ email, password });
+            console.log('Received token', token);
+            setSubmitMsg('Sign up success. Logged in.');
+            navigate('/home', { replace: true });
+        } catch (err) {
+            setSubmitMsg(`Failed: ${err.message}${err.status ? ` (HTTP ${err.status})` : ''}`);
+            if (err.status === 409) {
+                setEmailError(true);
+                setEmailErrorMessage('Email already registered.');
+            }
+        } finally {
+            setLoading(false);
         }
-
-        if (!password.value || password.value.length < 6) {
-            setPasswordError(true);
-            setPasswordErrorMessage('Password must be at least 6 characters long.');
-            isValid = false;
-        } else {
-            setPasswordError(false);
-            setPasswordErrorMessage('');
-        }
-
-        if (!name.value || name.value.length < 1) {
-            setNameError(true);
-            setNameErrorMessage('Name is required.');
-            isValid = false;
-        } else {
-            setNameError(false);
-            setNameErrorMessage('');
-        }
-
-        return isValid;
-    };
-
-    const handleSubmit = (event) => {
-        if (nameError || emailError || passwordError) {
-            event.preventDefault();
-            return;
-        }
-        const data = new FormData(event.currentTarget);
-        console.log({
-            name: data.get('name'),
-            lastName: data.get('lastName'),
-            email: data.get('email'),
-            password: data.get('password'),
-        });
     };
 
     return (
@@ -192,16 +186,15 @@ export default function RegisterPage(props) {
                             type="submit"
                             fullWidth
                             variant="contained"
-                            onClick={validateInputs}
                             color="secondary"
                         >
                             Sign up
                         </Button>
                         <Button
-                            href="/"
+                            component={RouterLink}
+                            to="/"
                             fullWidth
                             variant="outlined"
-
                         >
                             Back
                         </Button>

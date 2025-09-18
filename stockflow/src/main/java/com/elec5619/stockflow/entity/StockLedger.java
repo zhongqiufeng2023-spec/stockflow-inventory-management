@@ -10,7 +10,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "stock_ledger",
         indexes = {
-                @Index(name="ix_sl_sku", columnList="sku"),
+                @Index(name="ix_sl_product_id", columnList="product_id"),
                 @Index(name="ix_sl_ref_item", columnList="ref_order_item_id")
         })
 public class StockLedger {

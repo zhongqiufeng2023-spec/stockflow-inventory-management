@@ -2,7 +2,7 @@ package com.elec5619.stockflow.dto;
 
 import java.util.List;
 
-public record SearchRequest(
+public record SearchReq(
         PaginationModel paginationModel,
         FilterModel filterModel,
         List<SortItem> sortModel

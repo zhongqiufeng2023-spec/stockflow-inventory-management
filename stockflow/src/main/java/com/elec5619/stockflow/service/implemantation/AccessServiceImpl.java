@@ -1,8 +1,9 @@
 package com.elec5619.stockflow.service.implemantation;
 
-import com.elec5619.stockflow.dto.AccessDto;
+import com.elec5619.stockflow.dto.AccessReq;
+import com.elec5619.stockflow.dto.AccessResp;
 import com.elec5619.stockflow.dto.PagedResult;
-import com.elec5619.stockflow.dto.SearchRequest;
+import com.elec5619.stockflow.dto.SearchReq;
 import com.elec5619.stockflow.entity.Access;
 import com.elec5619.stockflow.entity.Tenant;
 import com.elec5619.stockflow.entity.User;
@@ -75,9 +76,9 @@ public class AccessServiceImpl implements AccessService {
 
 
     @Override
-    public PagedResult<AccessDto> search(Long tenantId, SearchRequest request) {
-        int pageIndex = Optional.ofNullable(request.paginationModel()).map(SearchRequest.PaginationModel::page).orElse(0);
-        int pageSize  = Optional.ofNullable(request.paginationModel()).map(SearchRequest.PaginationModel::pageSize).orElse(10);
+    public PagedResult<AccessResp> search(Long tenantId, SearchReq request) {
+        int pageIndex = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::page).orElse(0);
+        int pageSize  = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::pageSize).orElse(10);
         Pageable pageable = PageRequest.of(pageIndex, pageSize, toSort(request.sortModel()));
 
         Specification<Access> spec = Specification.allOf(
@@ -87,8 +88,8 @@ public class AccessServiceImpl implements AccessService {
 
         Page<Access> page = accessRepo.findAll(spec, pageable);
 
-        List<AccessDto> items = page.getContent().stream()
-                .map(a -> new AccessDto(
+        List<AccessResp> items = page.getContent().stream()
+                .map(a -> new AccessResp(
                         a.getUser().getId(),
                         a.getUser().getName(),
                         a.getUser().getEmail(),
@@ -100,12 +101,10 @@ public class AccessServiceImpl implements AccessService {
 
     @Override
     @Transactional
-    public AccessDto createOne(Long tenantId, AccessDto body) {
-        String name = trimToEmpty(body.name());
-        String email = normalizeEmail(body.email());
-        Role role = Objects.requireNonNull(body.role(), "role is required");
+    public AccessResp createOne(Long tenantId, AccessReq req) {
+        String email = normalizeEmail(req.email());
+        Role role = Objects.requireNonNull(req.role(), "role is required");
 
-        if (name.isEmpty())  throw unprocessable("name is required");
         if (email.isEmpty()) throw unprocessable("email is required");
         if (isInvalidEmail(email)) throw unprocessable("email is invalid");
 
@@ -125,12 +124,12 @@ public class AccessServiceImpl implements AccessService {
         accessRepo.saveAndFlush(membership);
 
         afterCommit(() -> evictRoleCache(tenantId, user.getId()));
-        return new AccessDto(user.getId(), user.getName(), user.getEmail(), role);
+        return new AccessResp(user.getId(), user.getName(), user.getEmail(), role);
     }
 
     @Override
     @Transactional
-    public AccessDto updateOne(Long tenantId, Long userId, AccessDto patch) {
+    public AccessResp updateOne(Long tenantId, Long userId, AccessResp patch) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
                 .orElseThrow(() -> notFound("Access row not found"));
 
@@ -158,7 +157,7 @@ public class AccessServiceImpl implements AccessService {
         }
 
         afterCommit(() -> evictRoleCache(tenantId, user.getId()));
-        return new AccessDto(user.getId(), user.getName(), user.getEmail(), membership.getRole());
+        return new AccessResp(user.getId(), user.getName(), user.getEmail(), membership.getRole());
     }
 
     @Override
@@ -179,7 +178,7 @@ public class AccessServiceImpl implements AccessService {
         return (root, query, cb) -> cb.equal(root.get("tenant").get("id"), tenantId);
     }
 
-    private static Specification<Access> applyFilters(SearchRequest.FilterModel filterModel) {
+    private static Specification<Access> applyFilters(SearchReq.FilterModel filterModel) {
         if (filterModel == null) return null;
 
         return (root, query, cb) -> {
@@ -187,7 +186,7 @@ public class AccessServiceImpl implements AccessService {
             List<Predicate> andPredicates = new ArrayList<>();
 
             if (filterModel.items() != null) {
-                for (SearchRequest.FilterItem it : filterModel.items()) {
+                for (SearchReq.FilterItem it : filterModel.items()) {
                     if (it == null || it.field() == null || it.value() == null) continue;
 
                     String field = it.field();
@@ -249,10 +248,10 @@ public class AccessServiceImpl implements AccessService {
         };
     }
 
-    private static Sort toSort(List<SearchRequest.SortItem> items) {
+    private static Sort toSort(List<SearchReq.SortItem> items) {
         if (items == null || items.isEmpty()) return Sort.unsorted();
         List<Sort.Order> orders = new ArrayList<>();
-        for (SearchRequest.SortItem s : items) {
+        for (SearchReq.SortItem s : items) {
             if (s == null || s.field() == null) continue;
             String mapped = switch (s.field()) {
                 case "name" -> "user.name";
