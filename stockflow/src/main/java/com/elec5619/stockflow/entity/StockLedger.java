@@ -10,7 +10,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "stock_ledger",
         indexes = {
-                @Index(name="ix_sl_product_id", columnList="product_id"),
+                @Index(name="ix_sl_inventory_id", columnList="inventory_id"),
                 @Index(name="ix_sl_ref_item", columnList="ref_order_item_id")
         })
 public class StockLedger {
@@ -18,14 +18,14 @@ public class StockLedger {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id", referencedColumnName = "id", nullable = false)
-    private Product product;
+    @JoinColumn(name = "inventory_id", referencedColumnName = "id", nullable = false)
+    private Inventory refInventory;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "ref_order_item_id")
     private OrderItem refOrderItem;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "created_by_id", referencedColumnName = "id", nullable = false)
     private User user;
 

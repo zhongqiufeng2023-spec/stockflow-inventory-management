@@ -78,7 +78,7 @@ public class AccessServiceImpl implements AccessService {
     @Override
     public PagedResult<AccessResp> search(Long tenantId, SearchReq request) {
         int pageIndex = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::page).orElse(0);
-        int pageSize  = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::pageSize).orElse(10);
+        int pageSize = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::pageSize).orElse(10);
         Pageable pageable = PageRequest.of(pageIndex, pageSize, toSort(request.sortModel()));
 
         Specification<Access> spec = Specification.allOf(
