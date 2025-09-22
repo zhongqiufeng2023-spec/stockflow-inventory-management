@@ -1,4 +1,4 @@
-Performance / Load / Stress Testing with perf/locustfile.py
+Performance / Load / Stress Testing with ./locustfile.py
 
 Preparation
 1. Create a virtual environment and install dependencies.
@@ -19,18 +19,18 @@ A test report will be generated at report.html.
 Performance Test
 Goal: Measure latency and stability under light load.
 Run:
-locust -f perf/locustfile.py --host http://localhost:8080 --users 10 --spawn-rate 5 --run-time 5m --headless
+locust -f ./locustfile.py --host http://localhost:8080 --users 10 --spawn-rate 5 --run-time 5m --headless
 
 Load Test
 Goal: Validate system stability under expected peak load for 5 minutes.
 Run:
-locust -f perf/locustfile.py --host http://localhost:8080 --users 200 --spawn-rate 20 --run-time 5m --headless
+locust -f ./locustfile.py --host http://localhost:8080 --users 500 --spawn-rate 20 --run-time 5m --headless
 
 Stress Test
 Goal: Identify the system’s limits and failure point.
-Steps: Gradually increase concurrency until error rate rises significantly or P95 latency exceeds the threshold by 2–3x.
 
-Run sequentially:
-locust -f perf/locustfile.py --host http://localhost:8080 --users 200 --spawn-rate 40 --run-time 5m --headless
-locust -f perf/locustfile.py --host http://localhost:8080 --users 400 --spawn-rate 80 --run-time 5m --headless
-locust -f perf/locustfile.py --host http://localhost:8080 --users 600 --spawn-rate 120 --run-time 5m --headless
+Run:
+
+locust -f ./locustfile.py --host http://localhost:8080 --users 1000 --spawn-rate 100 --run-time 5m --headless
+
+test_auth.py is used for functional and basic security checks, generating report.html.
