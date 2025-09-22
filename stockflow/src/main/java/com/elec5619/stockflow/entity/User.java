@@ -8,7 +8,7 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(
-        name = "user",
+        name = "users",
         schema = "public",
         uniqueConstraints = @UniqueConstraint(name="uq_user_email", columnNames = "email")
 )

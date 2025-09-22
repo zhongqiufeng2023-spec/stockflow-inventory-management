@@ -92,10 +92,8 @@ export default function RegisterPage(props) {
 
         try {
             setSubmitMsg('Signing up…');
-            console.log('Registering', { name, email, password: '••••••' });
             await registerApi({ name, email, password });
-            const { token } = await loginApi({ email, password });
-            console.log('Received token', token);
+            await loginApi({ email, password });
             setSubmitMsg('Sign up success. Logged in.');
             navigate('/home', { replace: true });
         } catch (err) {

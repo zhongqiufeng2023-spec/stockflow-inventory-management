@@ -41,6 +41,6 @@ public class TenantController {
                                              @Valid @RequestBody TenantReq req) {
         TenantResp created = tenantService.createOne(currentUserId, req);
         URI location = URI.create("/api/tenants/" + created.id());
-        return ResponseEntity.created(location).body(created); // 201 + Location
+        return ResponseEntity.created(location).body(created);
     }
 }

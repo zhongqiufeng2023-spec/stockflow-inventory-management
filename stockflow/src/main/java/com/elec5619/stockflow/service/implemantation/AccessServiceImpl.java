@@ -1,9 +1,6 @@
 package com.elec5619.stockflow.service.implemantation;
 
-import com.elec5619.stockflow.dto.AccessReq;
-import com.elec5619.stockflow.dto.AccessResp;
-import com.elec5619.stockflow.dto.PagedResult;
-import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.dto.*;
 import com.elec5619.stockflow.entity.Access;
 import com.elec5619.stockflow.entity.Tenant;
 import com.elec5619.stockflow.entity.User;
@@ -70,8 +67,8 @@ public class AccessServiceImpl implements AccessService {
 
 
     @Override
-    public List<String> getTenantNames(Long userId) {
-        return accessRepo.findTenantNamesByUserId(userId);
+    public List<TenantShortResp> listMyTenants(Long userId) {
+        return accessRepo.findAllForUser(userId);
     }
 
 

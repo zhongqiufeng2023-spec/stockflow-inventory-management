@@ -26,37 +26,49 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return p.startsWith("/api/auth/") || "/actuator/health".equals(p);
     }
 
+    private String readCookie(HttpServletRequest req, String name) {
+        Cookie[] cookies = req.getCookies();
+        if (cookies == null) return null;
+        for (Cookie c : cookies) {
+            if (name.equals(c.getName())) return c.getValue();
+        }
+        return null;
+    }
 
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest req,
             @NonNull HttpServletResponse res,
-            @NonNull FilterChain chain) throws ServletException, IOException {
-
-
+            @NonNull FilterChain chain
+    ) throws ServletException, IOException {
         try {
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                String header = req.getHeader("Authorization");
-                if (header != null && header.startsWith("Bearer ")) {
-                    String raw = header.substring(7);
+                String jwt = readCookie(req, "jwt");
+
+                if (jwt != null && !jwt.isBlank()) {
                     try {
-                        var claims = jwtTokenService.parse(raw);
+                        var claims = jwtTokenService.parse(jwt);
                         Long userId = Long.valueOf(claims.getSubject());
+
                         UsernamePasswordAuthenticationToken auth =
                                 new UsernamePasswordAuthenticationToken(userId, null, List.of());
                         auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
                         SecurityContextHolder.getContext().setAuthentication(auth);
+
                     } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
-                        res.setStatus(401); return;
+                        res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        return;
                     }
                 }
             }
+
             chain.doFilter(req, res);
         } finally {
             TenantContext.clear();
         }
     }
 }
+
 
 
 

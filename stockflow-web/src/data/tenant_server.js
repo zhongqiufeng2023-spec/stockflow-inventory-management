@@ -1,27 +1,15 @@
-export const INITIAL_TENANT = {
-    id: 1,
-    name: 'Demo Tenant',
-    description: 'This is your tenant description.',
-};
+import { http } from "./server_tools";
 
-const STORAGE_KEY = 'tenant-store';
+const STORAGE_KEY = 'stockflow_current_tenant';
 
-export function getTenantStore() {
+function getTenantStore() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        const obj = raw ? JSON.parse(raw) : INITIAL_TENANT;
-        if (!obj || typeof obj !== 'object') return INITIAL_TENANT;
-
-        return {
-            id: Number(obj.id) || INITIAL_TENANT.id,
-            name: String(obj.name ?? '').trim(),
-            description: String(obj.description ?? ''),
-        };
+        return raw ? JSON.parse(raw) : null;
     } catch {
-        return INITIAL_TENANT;
+        return null;
     }
 }
-
 export function setTenantStore(row) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(row));
 }
@@ -44,39 +32,82 @@ export function validate(row) {
     return { issues };
 }
 
+
 export async function getCurrent() {
-    return getTenantStore();
+    const id = sessionStorage.getItem('stockflow_tenant_id');
+    if (!id) {
+        throw new Error('No current tenant selected');
+    }
+    const data = await http(`/api/tenants/${encodeURIComponent(String(id))}`, { method: 'GET' });
+    if (data) setTenantStore(data);
+    return data;
+}
+
+export async function createTenantApi(body) {
+    const candidate = {
+        name: String(body?.name ?? '').trim(),
+        description: String(body?.description ?? ''),
+    };
+    const { issues } = validate(candidate);
+    if (issues.length) {
+        const err = new Error(issues[0].message);
+        err.issues = issues;
+        throw err;
+    }
+    return http('/api/tenants', { method: 'POST', body: candidate });
 }
 
 export async function getOne(_id) {
-    return getTenantStore();
+    if (_id == null) throw new Error('tenant id is required');
+    return http(`/api/tenants/${encodeURIComponent(String(_id))}`, { method: 'GET' });
 }
 
 export async function updateCurrent(partial) {
-    const curr = getTenantStore();
+    let id = sessionStorage.getItem('stockflow_tenant_id');
+    if (!id) {
+        const cached = getTenantStore();
+        if (cached?.id != null) id = String(cached.id);
+    }
+    if (!id) throw new Error('No current tenant selected');
 
-    const next = {
-        ...curr,
+    const norm = {
         ...(partial.name !== undefined ? { name: String(partial.name).trim() } : {}),
         ...(partial.description !== undefined ? { description: String(partial.description) } : {}),
-        updated_at: new Date().toISOString(),
     };
 
-    const { issues } = validate(next);
+
+    const curr = getTenantStore() || {};
+    const candidate = { name: curr.name, description: curr.description, ...norm };
+    const { issues } = validate(candidate);
     if (issues.length) {
         const err = new Error(issues[0].message);
         err.issues = issues;
         throw err;
     }
 
-    setTenantStore(next);
-    return next;
+    const updated = await http(`/api/tenants/${encodeURIComponent(String(id))}`, {
+        method: 'PATCH',
+        body: norm,
+    });
+
+    if (updated) setTenantStore(updated);
+    return updated;
 }
+
 
 export async function updateOne(_id, partial) {
-    return updateCurrent(partial);
+    if (_id == null) throw new Error('tenant id is required');
+
+    const norm = {
+        ...(partial.name !== undefined ? { name: String(partial.name).trim() } : {}),
+        ...(partial.description !== undefined ? { description: String(partial.description) } : {}),
+    };
+
+    return http(`/api/tenants/${encodeURIComponent(String(_id))}`, {
+        method: 'PATCH',
+        body: norm,
+    });
 }
 
-export function resetTenant() {
-    setTenantStore({ ...INITIAL_TENANT, updated_at: new Date().toISOString() });
-}
+
+

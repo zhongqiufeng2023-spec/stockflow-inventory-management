@@ -1,5 +1,6 @@
 package com.elec5619.stockflow.repository;
 
+import com.elec5619.stockflow.dto.TenantShortResp;
 import com.elec5619.stockflow.entity.Access;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,13 +17,13 @@ public interface AccessRepository extends JpaRepository<Access, Long> {
     Optional<Access> findByTenant_IdAndUser_Id(Long tenantId, Long userId);
 
     @Query("""
-         select distinct t.name
-         from Access a
-         join a.tenant t
-         where a.user.id = :userId
-         order by t.name asc
-         """)
-    List<String> findTenantNamesByUserId(@Param("userId") Long userId);
+    select new com.elec5619.stockflow.dto.TenantShortResp(t.id, t.name)
+    from Access a
+      join a.tenant t
+    where a.user.id = :userId
+    order by t.id
+  """)
+    List<TenantShortResp> findAllForUser(@Param("userId") Long userId);
 
     boolean existsByUser_IdAndTenant_Id(Long id, Long tenantId);
 

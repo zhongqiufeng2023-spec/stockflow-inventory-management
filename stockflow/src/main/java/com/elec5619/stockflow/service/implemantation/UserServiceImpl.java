@@ -37,11 +37,10 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public TokenResp login(LoginReq req) {
-        var user = userRepo.findByEmail(req.email().toLowerCase())
+    public User login(LoginReq req) {
+        return userRepo.findByEmail(req.email().toLowerCase())
                 .filter(x -> encoder.matches(req.password(), x.getHashedPassword()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "bad credentials"));
-        return new TokenResp(tokens.generate(user), new UserResp(user.getId(), user.getName(), user.getEmail()));
     }
 }
 
