@@ -34,10 +34,10 @@ public class UserController {
 
         ResponseCookie cookie = ResponseCookie.from("jwt", jwtTokenService.generate(user))
                 .httpOnly(true)
-                .secure(false)   // 本地 http 用 false；生产 https 改 true
+                .secure(false)
                 .sameSite("Lax")
                 .path("/")
-                .maxAge(Duration.ofDays(7))
+                .maxAge(Duration.ofDays(1))
                 .build();
         res.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
