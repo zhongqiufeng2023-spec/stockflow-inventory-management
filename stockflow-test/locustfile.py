@@ -48,7 +48,7 @@ class StockflowUser(HttpUser):
 
 @events.quitting.add_listener
 def set_exit_code(environment, **kwargs):
-	# 简单阈值：失败率 < 0.5%，整体 P95 < 700ms
+
 	stats = environment.stats.total
 	fail_rate = stats.fail_ratio if stats.num_requests else 0
 	p95 = stats.get_response_time_percentile(0.95)
