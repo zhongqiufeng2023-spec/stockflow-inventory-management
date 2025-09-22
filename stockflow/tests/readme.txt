@@ -27,7 +27,5 @@ locust -f perf\locustfile.py --host http://localhost:8080 --users 200 --spawn-ra
 locust -f perf\locustfile.py --host http://localhost:8080 --users 400 --spawn-rate 80 --run-time 5m --headless
 locust -f perf\locustfile.py --host http://localhost:8080 --users 600 --spawn-rate 120 --run-time 5m --headless
 
-稳定性 / 耐久性测试（Soak）
-Locust Web UI
 
 test_auth.py 用于功能与基础安全检查 生成report.html
