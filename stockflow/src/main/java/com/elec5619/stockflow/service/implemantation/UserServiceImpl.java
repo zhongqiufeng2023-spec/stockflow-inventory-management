@@ -6,8 +6,10 @@ import com.elec5619.stockflow.repository.UserRepository;
 import com.elec5619.stockflow.service.UserService;
 import com.elec5619.stockflow.service.JwtTokenService;
 import com.elec5619.stockflow.service.TenantService;
+import jakarta.persistence.EntityExistsException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +28,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserResp register(RegisterReq req) {
         String email = req.email().toLowerCase();
-        if (userRepo.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+        if (userRepo.existsByEmail(email)) throw new EntityExistsException("Email already exists");
         var u = new User();
         u.setName(req.name());
         u.setEmail(email);
@@ -40,7 +42,7 @@ public class UserServiceImpl implements UserService {
     public User login(LoginReq req) {
         return userRepo.findByEmail(req.email().toLowerCase())
                 .filter(x -> encoder.matches(req.password(), x.getHashedPassword()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "bad credentials"));
+                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
     }
 }
 
