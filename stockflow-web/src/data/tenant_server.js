@@ -109,5 +109,12 @@ export async function updateOne(_id, partial) {
     });
 }
 
+export async function deleteCurrentTenant() {
+    const id = sessionStorage.getItem('stockflow_tenant_id');
+    if (!id) throw new Error('No current tenant selected');
+
+    await http(`/api/tenants/${encodeURIComponent(String(id))}`, { method: 'DELETE' });
+    return true;
+}
 
 

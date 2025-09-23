@@ -18,40 +18,67 @@ export default function SelectContent() {
   const [error, setError] = React.useState(null);
 
   const [selectOpen, setSelectOpen] = React.useState(false);
-
   const [openAdd, setOpenAdd] = React.useState(false);
   const queuedOpenAdd = React.useRef(false);
   const justOpenedRef = React.useRef(false);
 
-  React.useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const rows = await listMyTenants();
-        if (!mounted) return;
-        setTenants(Array.isArray(rows) ? rows : []);
-      } catch (e) {
-        if (mounted) setError(e);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-    return () => { mounted = false; };
+  const refreshTenants = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const rows = await listMyTenants();
+      setTenants(Array.isArray(rows) ? rows : []);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   React.useEffect(() => {
-    if (!tenantId && tenants.length > 0) {
-      const firstId = String(tenants[0].id);
-      setTenantId(firstId);
+    let mounted = true;
+    (async () => {
+      await refreshTenants();
+      if (!mounted) return;
+    })();
+    return () => { mounted = false; };
+  }, [refreshTenants]);
+
+  React.useEffect(() => {
+    const onRemoved = (e) => {
+      const removedId = String(e.detail?.id ?? '');
+      if (!removedId) return;
+      setTenants(prev => prev.filter(x => String(x.id) !== removedId));
+      refreshTenants();
+    };
+    window.addEventListener('tenant:removed', onRemoved);
+    return () => window.removeEventListener('tenant:removed', onRemoved);
+  }, [refreshTenants]);
+
+  const normTenants = React.useMemo(
+    () => tenants.map(t => ({ id: String(t.id), name: t.name })),
+    [tenants]
+  );
+  const hasCurrent = React.useMemo(
+    () => normTenants.some(t => t.id === String(tenantId || '')),
+    [normTenants, tenantId]
+  );
+
+  const selectValue = hasCurrent ? String(tenantId) : '';
+
+  React.useEffect(() => {
+    if (loading) return;
+    const current = String(tenantId || '');
+    const ids = normTenants.map(t => t.id);
+    if (!current || !ids.includes(current)) {
+      setTenantId(ids[0] ?? '');
     }
-  }, [tenantId, tenants, setTenantId]);
+  }, [loading, tenantId, normTenants, setTenantId]);
 
   const handleChange = (event) => {
     const v = event.target.value;
-    if (v === '__add__') { return; }
-    setTenantId(v);
+    if (v === '__add__') return;
+    setTenantId(String(v));
   };
 
   const handleAddClick = (e) => {
@@ -59,7 +86,6 @@ export default function SelectContent() {
     queuedOpenAdd.current = true;
     setSelectOpen(false);
   };
-
   const handleSelectClose = () => {
     setSelectOpen(false);
     if (queuedOpenAdd.current) {
@@ -72,19 +98,25 @@ export default function SelectContent() {
     }
   };
 
-  const handleCreated = (t) => {
+  const handleCreated = React.useCallback((t) => {
     const id = String(t.id);
-    setTenants(prev => (prev.some(x => String(x.id) === id) ? prev : [{ id: t.id, name: t.name }, ...prev]));
-    setTenantId(id)
-    sessionStorage.setItem('stockflow_tenant_id', id);
-  };
+    setTenants(prev => {
+      const exists = prev.some(x => String(x.id) === id);
+      if (exists) {
+        return prev.map(x => String(x.id) === id ? { ...x, name: t.name } : x);
+      }
+      return [{ id, name: t.name }, ...prev];
+    });
+    setTenantId(id);
+    refreshTenants();
+  }, [setTenantId, refreshTenants]);
 
   return (
     <>
       <Select
         labelId="company-select"
         id="company-simple-select"
-        value={tenantId}
+        value={selectValue}
         onChange={handleChange}
         open={selectOpen}
         onOpen={() => setSelectOpen(true)}
@@ -105,7 +137,7 @@ export default function SelectContent() {
         }}
         renderValue={(val) => {
           if (!val) return 'Select tenant';
-          const t = tenants.find(x => String(x.id) === String(val));
+          const t = normTenants.find(x => x.id === String(val));
           return t?.name ?? 'Select tenant';
         }}
       >
@@ -118,23 +150,20 @@ export default function SelectContent() {
           </MenuItem>
         )}
 
-        {!loading && !error && tenants.length === 0 && (
+        {!loading && !error && normTenants.length === 0 && (
           <MenuItem disabled>
             <ListItemText primary="No tenants" />
           </MenuItem>
         )}
 
-        {!loading && !error && tenants.map((t) => {
-          const id = String(t.id);
-          return (
-            <MenuItem key={id} value={id}>
-              <ListItemText primary={t.name} />
-            </MenuItem>
-          );
-        })}
+        {!loading && !error && normTenants.map((t) => (
+          <MenuItem key={t.id} value={t.id}>
+            <ListItemText primary={t.name} />
+          </MenuItem>
+        ))}
 
         <Divider sx={{ mx: -1 }} />
-        <MenuItem onClick={handleAddClick}>
+        <MenuItem value="__add__" onClick={handleAddClick}>
           <ListItemIcon><AddRoundedIcon /></ListItemIcon>
           <ListItemText primary="Add Tenant" />
         </MenuItem>

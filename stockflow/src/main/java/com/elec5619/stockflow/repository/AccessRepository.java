@@ -31,5 +31,8 @@ public interface AccessRepository extends JpaRepository<Access, Long> {
     void deleteByTenant_IdAndUser_Id(Long tenantId, Long userId);
 
     Page<Access> findAll(Specification<Access> spec, Pageable pageable);
+
+    @Modifying
+    void deleteByTenantId(Long tenantId);
 }
 

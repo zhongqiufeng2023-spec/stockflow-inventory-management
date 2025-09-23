@@ -43,4 +43,11 @@ public class TenantController {
         URI location = URI.create("/api/tenants/" + created.id());
         return ResponseEntity.created(location).body(created);
     }
+
+    @DeleteMapping("/{tenantId}")
+    @PreAuthorize("@accessGuard.hasExactRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).OWNER)")
+    public ResponseEntity<Void> deleteTenant(@PathVariable Long tenantId) {
+        tenantService.delete(tenantId);
+        return ResponseEntity.noContent().build();
+    }
 }

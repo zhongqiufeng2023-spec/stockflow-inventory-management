@@ -87,8 +87,7 @@ export default function SignInCard() {
 
     try {
       showSnack('Signing in…', 'info');
-      const { token } = await loginApi({ email, password });
-      console.log('Signed in, token=', token?.slice?.(0, 12) + '…');
+      await loginApi({ email, password });
       showSnack('Sign in success.', 'success');
       navigate('/home', { replace: true });
     } catch (err) {

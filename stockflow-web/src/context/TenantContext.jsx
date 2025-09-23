@@ -8,23 +8,54 @@ export function TenantProvider({ children, redirectTo = '/home' }) {
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
-    const [tenantId, setTenantIdState] = React.useState(() =>
-        sessionStorage.getItem(TENANT_ID_KEY) || ''
+    const [tenantId, setTenantIdState] = React.useState(
+        () => sessionStorage.getItem(TENANT_ID_KEY) || ''
     );
 
     const setTenantId = React.useCallback((id) => {
         const v = String(id ?? '');
         setTenantIdState(v);
-        sessionStorage.setItem(TENANT_ID_KEY, v);
+
+        if (v) {
+            sessionStorage.setItem(TENANT_ID_KEY, v);
+        } else {
+            sessionStorage.removeItem(TENANT_ID_KEY);
+        }
+
         window.dispatchEvent(new CustomEvent('tenant:change', { detail: v }));
     }, []);
+
+    const onTenantDeleted = React.useCallback(
+        (deletedId, candidates = []) => {
+            const deleted = String(deletedId);
+            if (deleted !== tenantId) return;
+
+            const next = (candidates || [])[0];
+            if (next != null) setTenantId(String(next));
+            else setTenantId('');
+
+            if (pathname !== redirectTo && pathname !== `${redirectTo}/`) {
+                navigate(redirectTo, { replace: true });
+            }
+        },
+        [tenantId, setTenantId, navigate, pathname, redirectTo]
+    );
 
     React.useEffect(() => {
         const onStorage = (e) => {
             if (e.key === TENANT_ID_KEY) setTenantIdState(e.newValue || '');
         };
+        const onTenantChange = (e) => {
+
+            const v = String(e.detail ?? '');
+            setTenantIdState(v);
+        };
         window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
+        window.addEventListener('tenant:change', onTenantChange);
+        return () => {
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('tenant:change', onTenantChange);
+        };
     }, []);
 
     const prevIdRef = React.useRef(tenantId);
@@ -38,7 +69,11 @@ export function TenantProvider({ children, redirectTo = '/home' }) {
         }
     }, [tenantId, pathname, redirectTo, navigate]);
 
-    const value = React.useMemo(() => ({ tenantId, setTenantId }), [tenantId, setTenantId]);
+    const value = React.useMemo(
+        () => ({ tenantId, setTenantId, onTenantDeleted }),
+        [tenantId, setTenantId, onTenantDeleted]
+    );
+
     return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;
 }
 
@@ -47,3 +82,4 @@ export function useTenant() {
     if (!ctx) throw new Error('useTenant must be used within <TenantProvider>');
     return ctx;
 }
+

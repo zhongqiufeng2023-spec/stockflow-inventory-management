@@ -150,6 +150,9 @@ public class AccessServiceImpl implements AccessService {
             if (membership.getRole() == Role.OWNER) {
                 throw new AccessDeniedException("Owner role cannot be modified");
             }
+            if (patch.role() == Role.OWNER) {
+                throw new AccessDeniedException("Can not add owner role");
+            }
             membership.setRole(patch.role());
         }
 

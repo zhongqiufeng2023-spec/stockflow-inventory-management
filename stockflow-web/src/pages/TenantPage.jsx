@@ -58,7 +58,6 @@ export default function TenantPage() {
 
     const cancelEdit = React.useCallback(async () => {
         if (!isEditing) return;
-        // 如果有改动，给个确认
         const changed =
             (row?.name ?? '') !== (formValues.name ?? '') ||
             (row?.description ?? '') !== (formValues.description ?? '');
@@ -96,8 +95,7 @@ export default function TenantPage() {
         setFormErrors({});
         setIsLoading(true);
         try {
-            // 只提交变更字段也可以：{ name: formValues.name, description: formValues.description }
-            const updated = await updateTenant(formValues); // 或 updateOne(id, partial)
+            const updated = await updateTenant(formValues);
             setRow(updated);
             setIsEditing(false);
             notifications.show('Tenant updated successfully.', { severity: 'success', autoHideDuration: 3000 });
@@ -108,8 +106,6 @@ export default function TenantPage() {
     }, [formValues, notifications]);
 
     const handleBack = React.useCallback(() => {
-        // 看你路由设计：如果本页入口是 /home/tenant，就回到设置页或主页
-        // 这里保留占位，你也可以删掉 Back 按钮
         window.history.back();
     }, []);
 
@@ -149,7 +145,6 @@ export default function TenantPage() {
                         </Paper>
                     </Grid>
 
-                    {/* Description */}
                     <Grid size={{ xs: 12, sm: 6 }}>
                         <Paper sx={{ px: 2, py: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography variant="overline">Description</Typography>
@@ -175,7 +170,6 @@ export default function TenantPage() {
 
                 <Divider sx={{ my: 3 }} />
 
-                {/* Actions */}
                 {isEditing ? (
                     <Stack direction="row" spacing={2} justifyContent="space-between">
                         <Button variant="contained" startIcon={<ArrowBackIcon />} onClick={handleBack}>

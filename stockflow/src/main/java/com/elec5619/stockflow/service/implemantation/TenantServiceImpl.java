@@ -12,11 +12,20 @@ import com.elec5619.stockflow.repository.UserRepository;
 import com.elec5619.stockflow.service.TenantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +35,7 @@ public class TenantServiceImpl implements TenantService {
     private final TenantRepository tenantRepo;
     private final AccessRepository accessRepo;
     private final UserRepository userRepo;
+    private final DataSource dataSource;
 
     @Override
     public TenantResp get(Long tenantId) {
@@ -75,6 +85,52 @@ public class TenantServiceImpl implements TenantService {
 
         return new TenantResp(t.getId(), t.getName(), t.getDescription());
     }
+
+    @Override
+    @Transactional
+    public void delete(Long tenantId) {
+        var t = tenantRepo.findById(tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant not found"));
+        dropTenantSchema(tenantId);
+
+        accessRepo.deleteByTenantId(tenantId);
+        tenantRepo.deleteById(tenantId);
+    }
+
+    private static final Pattern SAFE_SCHEMA = Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,62}");
+
+    private static String buildSchemaName(long tenantId) {
+        String schema = "tenant_" + tenantId;
+        if (!SAFE_SCHEMA.matcher(schema).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid schema name: " + schema);
+        }
+        return schema;
+    }
+
+    private void dropTenantSchema(long tenantId) {
+        String schema = buildSchemaName(tenantId);
+        try (Connection c = dataSource.getConnection();
+             Statement st = c.createStatement()) {
+
+            st.execute("SET LOCAL search_path = pg_catalog");
+            st.execute("SET LOCAL lock_timeout = '5s'");
+            st.execute("SET LOCAL statement_timeout = '30s'");
+
+            st.execute("DROP SCHEMA IF EXISTS " + quoteIdent(schema) + " CASCADE");
+
+        } catch (SQLException e) {
+            String state = e.getSQLState();
+            if ("55P03".equals(state) || "57014".equals(state)) {
+                throw new ResponseStatusException(HttpStatus.LOCKED, "Tenant is busy; try again later", e);
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to drop tenant schema", e);
+        }
+    }
+
+    private static String quoteIdent(String ident) {
+        return "\"" + ident.replace("\"", "\"\"") + "\"";
+    }
+
 
     private static TenantResp toResp(Tenant t) {
         return new TenantResp(t.getId(), safeTrim(t.getName()), t.getDescription() == null ? "" : t.getDescription());

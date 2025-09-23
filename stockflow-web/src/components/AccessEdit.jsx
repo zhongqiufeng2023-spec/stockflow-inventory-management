@@ -70,7 +70,6 @@ function AccessEditForm({ initialValues, onSubmit }) {
                 severity: 'error',
                 autoHideDuration: 3000,
             });
-            throw e;
         }
     }, [formState.values, onSubmit, notifications, navigate, setFormErrors]);
 

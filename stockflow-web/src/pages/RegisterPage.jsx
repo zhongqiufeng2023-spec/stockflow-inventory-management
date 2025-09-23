@@ -12,8 +12,9 @@ import Stack from '@mui/material/Stack';
 import MuiCard from '@mui/material/Card';
 import { styled } from '@mui/material/styles';
 import AppTheme from '../shared-theme/AppTheme';
-import { registerApi, loginApi, listMyTenants } from '../data/user_server';
+import { registerApi, loginApi } from '../data/user_server';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import Alert from '@mui/material/Alert';
 
 const Card = styled(MuiCard)(({ theme }) => ({
     display: 'flex',
@@ -126,6 +127,21 @@ export default function RegisterPage(props) {
                     >
                         Sign up
                     </Typography>
+                    {submitMsg && (
+                        <Alert
+                            sx={{ mb: 2 }}
+                            severity={
+                                submitMsg.startsWith('Failed')
+                                    ? 'error'
+                                    : /success/i.test(submitMsg)
+                                        ? 'success'
+                                        : 'info'
+                            }
+                            onClose={() => setSubmitMsg('')}
+                        >
+                            {submitMsg}
+                        </Alert>
+                    )}
                     <Box
                         component="form"
                         onSubmit={handleSubmit}
@@ -185,8 +201,9 @@ export default function RegisterPage(props) {
                             fullWidth
                             variant="contained"
                             color="secondary"
+                            disabled={loading}
                         >
-                            Sign up
+                            {loading ? 'Processing…' : 'Sign up'}
                         </Button>
                         <Button
                             component={RouterLink}

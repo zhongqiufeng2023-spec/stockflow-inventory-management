@@ -8,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Grid from '@mui/material/Grid';
+import Alert from '@mui/material/Alert';
 import { useNavigate } from 'react-router-dom';
 
 import useNotifications from '../hooks/useNotifications/useNotifications';
@@ -20,7 +21,6 @@ import PageContainer from './PageContainer';
 const ROLE_OPTIONS = ['OWNER', 'ADMIN', 'MEMBER'];
 
 const INITIAL_FORM_VALUES = {
-    name: '',
     email: '',
     role: 'MEMBER',
 };
@@ -75,7 +75,6 @@ function AccessCreateForm(props) {
         >
             <FormGroup>
                 <Grid container spacing={2} sx={{ mb: 2, width: '100%' }}>
-
                     <Grid item xs={12} sm={6} sx={{ display: 'flex' }}>
                         <TextField
                             type="email"
@@ -149,6 +148,7 @@ export default function AccessCreate() {
         values: INITIAL_FORM_VALUES,
         errors: {},
     }));
+    const [submitError, setSubmitError] = React.useState(null); // ⬅️ 新增：提交时的 HTTP 错误
 
     const formValues = formState.values;
     const formErrors = formState.errors;
@@ -161,32 +161,37 @@ export default function AccessCreate() {
         setFormState((prev) => ({ ...prev, errors: next }));
     }, []);
 
+    // 输入时做单字段校验 & 清掉提交级错误
     const handleFormFieldChange = React.useCallback(
         (name, value) => {
             const nextValues = { ...formValues, [name]: value };
             setFormValues(nextValues);
 
-            const { issues } = validateAccess(nextValues);
+            const { issues } = validateAccess({ email: nextValues.email, role: nextValues.role });
             setFormErrors({
                 ...formErrors,
                 [name]: issues?.find((i) => i.path?.[0] === name)?.message,
             });
+
+            if (submitError) setSubmitError(null);
         },
-        [formValues, formErrors, setFormValues, setFormErrors]
+        [formValues, formErrors, setFormValues, setFormErrors, submitError]
     );
 
     const handleFormReset = React.useCallback(() => {
         setFormValues(INITIAL_FORM_VALUES);
         setFormErrors({});
+        setSubmitError(null);
     }, [setFormValues, setFormErrors]);
 
     const handleFormSubmit = React.useCallback(async () => {
-        const { issues } = validateAccess(formValues);
+        const { issues } = validateAccess({ email: formValues.email, role: formValues.role });
         if (issues?.length) {
             setFormErrors(Object.fromEntries(issues.map(i => [i.path?.[0], i.message])));
             return;
         }
         setFormErrors({});
+        setSubmitError(null);
 
         try {
             await createAccessRow(formValues);
@@ -196,11 +201,8 @@ export default function AccessCreate() {
             });
             navigate('/home/access');
         } catch (e) {
-            notifications.show(`Failed to create member. Reason: ${e.message}`, {
-                severity: 'error',
-                autoHideDuration: 3000,
-            });
-            throw e;
+            const msg = e?.message || 'Failed to create member';
+            setSubmitError(msg);
         }
     }, [formValues, navigate, notifications, setFormErrors]);
 
@@ -209,12 +211,23 @@ export default function AccessCreate() {
             title="New Member"
             breadcrumbs={[{ title: 'Access', path: '/home/access' }, { title: 'New' }]}
         >
+
+            {submitError && (
+                <Alert
+                    severity="error"
+                    onClose={() => setSubmitError(null)}
+                    sx={{ mb: 2 }}
+                >
+                    {submitError}
+                </Alert>
+            )}
+
             <AccessCreateForm
                 formState={formState}
                 onFieldChange={handleFormFieldChange}
                 onSubmit={handleFormSubmit}
                 onReset={handleFormReset}
-                submitButtonLabel="Create"
+                submitButtonLabel="Add Member"
                 backButtonPath="/home/access"
             />
         </PageContainer>

@@ -7,6 +7,7 @@ public interface TenantService {
     TenantResp get(Long tenantId);
     TenantResp update(Long tenantId, TenantReq req);
     TenantResp createOne(Long userId, TenantReq req);
+    void delete(Long tenantId);
 }
 
 
