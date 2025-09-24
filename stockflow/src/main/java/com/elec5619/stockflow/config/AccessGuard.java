@@ -10,9 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Component("accessGuard")
 @RequiredArgsConstructor
 public class AccessGuard {
@@ -28,7 +26,6 @@ public class AccessGuard {
     public boolean hasExactRole(Long tenantId, Role requiredRole) {
         Long currentUserId = requireCurrentUserId();
         Role actualRole = accessService.getRole(currentUserId, tenantId);
-        log.info("hasExactRole? uid={}, tenantId={}, actual={}, required={}", currentUserId, tenantId, actualRole, requiredRole);
         return actualRole == requiredRole;
     }
 

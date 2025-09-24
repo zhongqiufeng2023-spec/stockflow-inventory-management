@@ -178,7 +178,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="KLLB3AHi9HfY9JyaD1to-68" value="tenant schema" style="swimlane;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+        <mxCell id="KLLB3AHi9HfY9JyaD1to-68" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;tenant schema&lt;/font&gt;" style="swimlane;whiteSpace=wrap;html=1;" parent="1" vertex="1">
           <mxGeometry x="60" y="350" width="1620" height="560" as="geometry" />
         </mxCell>
         <mxCell id="KLLB3AHi9HfY9JyaD1to-102" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;sales_order&lt;/font&gt;" style="shape=table;startSize=30;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;html=1;" parent="KLLB3AHi9HfY9JyaD1to-68" vertex="1">
