@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
-
+import com.elec5619.stockflow.error.DomainException;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -102,16 +102,17 @@ public class AccessServiceImpl implements AccessService {
         String email = normalizeEmail(req.email());
         Role role = Objects.requireNonNull(req.role(), "role is required");
 
-        if (email.isEmpty()) throw unprocessable("email is required");
-        if (isInvalidEmail(email)) throw unprocessable("email is invalid");
+        if (email.isEmpty()) DomainException.validation("email is required");
+        if (isInvalidEmail(email)) throw DomainException.validation("email is invalid");
 
         Tenant tenant = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> notFound("Tenant not found"));
+                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
 
-        User user = userRepo.findByEmailIgnoreCase(email).orElseThrow(() -> notFound("User not found"));
+        User user = userRepo.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> DomainException.notFound("User", email));
 
         if (accessRepo.existsByUser_IdAndTenant_Id(user.getId(), tenantId)) {
-            throw conflict("User already in the tenant");
+            throw DomainException.conflict("User already in the tenant");
         }
 
         Access membership = new Access();
@@ -128,22 +129,22 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public AccessResp updateOne(Long tenantId, Long userId, AccessResp patch) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> notFound("Access row not found"));
+                .orElseThrow(() -> DomainException.notFound("Access", userId));
 
         User user = membership.getUser();
 
         if (patch.name() != null) {
             String nextName = trimToEmpty(patch.name());
-            if (nextName.isEmpty()) throw unprocessable("name is required");
+            if (nextName.isEmpty()) throw DomainException.validation("name is required");
             user.setName(nextName);
         }
         if (patch.email() != null) {
             String nextEmail = normalizeEmail(patch.email());
-            if (nextEmail.isEmpty()) throw unprocessable("email is required");
-            if (isInvalidEmail(nextEmail)) throw unprocessable("email is invalid");
+            if (nextEmail.isEmpty()) throw  DomainException.validation("email is required");
+            if (isInvalidEmail(nextEmail)) throw DomainException.validation("email is invalid");
 
             boolean emailTaken = userRepo.existsByEmailIgnoreCaseAndIdNot(nextEmail, user.getId());
-            if (emailTaken) throw conflict("email already exists");
+            if (emailTaken) throw DomainException.conflict("email already exists");
             user.setEmail(nextEmail);
         }
         if (patch.role() != null) {
@@ -164,7 +165,7 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public void deleteOne(Long tenantId, Long userId) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> notFound("Access row not found"));
+                .orElseThrow(() -> DomainException.notFound("Access", userId));
 
         if (membership.getRole() == Role.OWNER) {
             throw new AccessDeniedException("Owner cannot be removed from tenant");
@@ -298,15 +299,5 @@ public class AccessServiceImpl implements AccessService {
         });
     }
 
-    private static ResponseStatusException notFound(String msg) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, msg);
-    }
 
-    private static ResponseStatusException conflict(String msg) {
-        return new ResponseStatusException(HttpStatus.CONFLICT, msg);
-    }
-
-    private static ResponseStatusException unprocessable(String msg) {
-        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, msg);
-    }
 }

@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
+import com.elec5619.stockflow.error.DomainException;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -40,7 +41,7 @@ public class TenantServiceImpl implements TenantService {
     @Override
     public TenantResp get(Long tenantId) {
         Tenant t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> notFound("Tenant not found: " + tenantId));
+                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
         return toResp(t);
     }
 
@@ -49,7 +50,7 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public TenantResp update(Long tenantId, TenantReq req) {
         Tenant t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> notFound("Tenant not found: " + tenantId));
+                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
 
 
         String nextName = req.name() != null ? req.name().trim() : t.getName();
@@ -70,7 +71,7 @@ public class TenantServiceImpl implements TenantService {
         validate(name, description);
 
         User owner = userRepo.findById(userId)
-                .orElseThrow(() -> notFound("User not found: " + userId));
+                .orElseThrow(() -> DomainException.notFound("User", userId));
 
         Tenant t = new Tenant();
         t.setName(name);
@@ -90,7 +91,7 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public void delete(Long tenantId) {
         var t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant not found"));
+                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
         dropTenantSchema(tenantId);
 
         accessRepo.deleteByTenantId(tenantId);
@@ -102,7 +103,7 @@ public class TenantServiceImpl implements TenantService {
     private static String buildSchemaName(long tenantId) {
         String schema = "tenant_" + tenantId;
         if (!SAFE_SCHEMA.matcher(schema).matches()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid schema name: " + schema);
+            throw DomainException.validation("Invalid schema name: " + schema); // ErrorCode.VALIDATION_ERROR → 400
         }
         return schema;
     }
@@ -121,9 +122,9 @@ public class TenantServiceImpl implements TenantService {
         } catch (SQLException e) {
             String state = e.getSQLState();
             if ("55P03".equals(state) || "57014".equals(state)) {
-                throw new ResponseStatusException(HttpStatus.LOCKED, "Tenant is busy; try again later", e);
+                throw DomainException.locked("Tenant is busy; try again later", e); //423
             }
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to drop tenant schema", e);
+            throw DomainException.internal("Failed to drop tenant schema", e); //500
         }
     }
 
