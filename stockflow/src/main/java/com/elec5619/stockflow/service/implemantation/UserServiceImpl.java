@@ -8,12 +8,10 @@ import com.elec5619.stockflow.service.JwtTokenService;
 import com.elec5619.stockflow.service.TenantService;
 import jakarta.persistence.EntityExistsException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -21,7 +19,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepo;
     private final PasswordEncoder encoder;
-    private final JwtTokenService tokens;
     private final TenantService tenantService;
 
     @Override
