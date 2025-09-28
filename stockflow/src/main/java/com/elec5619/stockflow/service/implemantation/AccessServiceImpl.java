@@ -20,14 +20,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.server.ResponseStatusException;
-import com.elec5619.stockflow.error.DomainException;
+import com.elec5619.stockflow.error.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -49,7 +46,7 @@ public class AccessServiceImpl implements AccessService {
         String cached = redisTemplate.opsForValue().get(key);
         if (cached != null) {
             if ("-".equals(cached)) {
-                throw new AccessDeniedException("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
+                throw new AccessDeniedError("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
             }
             return Role.valueOf(cached);
         }
@@ -61,7 +58,7 @@ public class AccessServiceImpl implements AccessService {
             return roleOpt.get();
         } else {
             redisTemplate.opsForValue().set(key, "-", 30, TimeUnit.SECONDS);
-            throw new AccessDeniedException("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
+            throw new AccessDeniedError("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
         }
     }
 
@@ -102,17 +99,16 @@ public class AccessServiceImpl implements AccessService {
         String email = normalizeEmail(req.email());
         Role role = Objects.requireNonNull(req.role(), "role is required");
 
-        if (email.isEmpty()) DomainException.validation("email is required");
-        if (isInvalidEmail(email)) throw DomainException.validation("email is invalid");
+        if (email.isEmpty()) throw new ValidationError("email is required");
+        if (isInvalidEmail(email)) throw new ValidationError("email is invalid");
 
         Tenant tenant = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
+                .orElseThrow(() -> new NotFoundError("Tenant", tenantId));
 
-        User user = userRepo.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> DomainException.notFound("User", email));
+        User user = userRepo.findByEmailIgnoreCase(email).orElseThrow(() -> new NotFoundError("User", email));
 
         if (accessRepo.existsByUser_IdAndTenant_Id(user.getId(), tenantId)) {
-            throw DomainException.conflict("User already in the tenant");
+            throw new ConflictError("User already in the tenant");
         }
 
         Access membership = new Access();
@@ -129,30 +125,30 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public AccessResp updateOne(Long tenantId, Long userId, AccessResp patch) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> DomainException.notFound("Access", userId));
+                .orElseThrow(() -> new NotFoundError("Access", userId));
 
         User user = membership.getUser();
 
         if (patch.name() != null) {
             String nextName = trimToEmpty(patch.name());
-            if (nextName.isEmpty()) throw DomainException.validation("name is required");
+            if (nextName.isEmpty()) throw new ValidationError("name is required");
             user.setName(nextName);
         }
         if (patch.email() != null) {
             String nextEmail = normalizeEmail(patch.email());
-            if (nextEmail.isEmpty()) throw  DomainException.validation("email is required");
-            if (isInvalidEmail(nextEmail)) throw DomainException.validation("email is invalid");
+            if (nextEmail.isEmpty()) throw new ValidationError("email is required");
+            if (isInvalidEmail(nextEmail)) throw new ValidationError("email is invalid");
 
             boolean emailTaken = userRepo.existsByEmailIgnoreCaseAndIdNot(nextEmail, user.getId());
-            if (emailTaken) throw DomainException.conflict("email already exists");
+            if (emailTaken) throw new ConflictError("email already exists");
             user.setEmail(nextEmail);
         }
         if (patch.role() != null) {
             if (membership.getRole() == Role.OWNER) {
-                throw new AccessDeniedException("Owner role cannot be modified");
+                throw new AccessDeniedError("Owner role cannot be modified");
             }
             if (patch.role() == Role.OWNER) {
-                throw new AccessDeniedException("Can not add owner role");
+                throw new AccessDeniedError("Can not add owner role");
             }
             membership.setRole(patch.role());
         }
@@ -165,10 +161,10 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public void deleteOne(Long tenantId, Long userId) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> DomainException.notFound("Access", userId));
+                .orElseThrow(() -> new NotFoundError("Access", userId));
 
         if (membership.getRole() == Role.OWNER) {
-            throw new AccessDeniedException("Owner cannot be removed from tenant");
+            throw new AccessDeniedError("Owner cannot be removed from tenant");
         }
 
         accessRepo.deleteByTenant_IdAndUser_Id(tenantId, userId);
@@ -298,6 +294,4 @@ public class AccessServiceImpl implements AccessService {
             @Override public void afterCommit() { action.run(); }
         });
     }
-
-
 }

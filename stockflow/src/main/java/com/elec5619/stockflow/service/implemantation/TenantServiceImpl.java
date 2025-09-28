@@ -6,21 +6,15 @@ import com.elec5619.stockflow.entity.Tenant;
 import com.elec5619.stockflow.entity.User;
 import com.elec5619.stockflow.entity.Access;
 import com.elec5619.stockflow.entity.type.Role;
+import com.elec5619.stockflow.error.InternalError;
 import com.elec5619.stockflow.repository.AccessRepository;
 import com.elec5619.stockflow.repository.TenantRepository;
 import com.elec5619.stockflow.repository.UserRepository;
 import com.elec5619.stockflow.service.TenantService;
+import com.elec5619.stockflow.error.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.server.ResponseStatusException;
-import com.elec5619.stockflow.error.DomainException;
-
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -41,7 +35,7 @@ public class TenantServiceImpl implements TenantService {
     @Override
     public TenantResp get(Long tenantId) {
         Tenant t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
+                .orElseThrow(() ->new NotFoundError("Tenant", tenantId));
         return toResp(t);
     }
 
@@ -50,7 +44,7 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public TenantResp update(Long tenantId, TenantReq req) {
         Tenant t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
+                .orElseThrow(() -> new NotFoundError("Tenant", tenantId));
 
 
         String nextName = req.name() != null ? req.name().trim() : t.getName();
@@ -71,7 +65,7 @@ public class TenantServiceImpl implements TenantService {
         validate(name, description);
 
         User owner = userRepo.findById(userId)
-                .orElseThrow(() -> DomainException.notFound("User", userId));
+                .orElseThrow(() -> new NotFoundError("User", userId));
 
         Tenant t = new Tenant();
         t.setName(name);
@@ -91,7 +85,7 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public void delete(Long tenantId) {
         var t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> DomainException.notFound("Tenant", tenantId));
+                .orElseThrow(() -> new NotFoundError("Tenant", tenantId));
         dropTenantSchema(tenantId);
 
         accessRepo.deleteByTenantId(tenantId);
@@ -103,7 +97,7 @@ public class TenantServiceImpl implements TenantService {
     private static String buildSchemaName(long tenantId) {
         String schema = "tenant_" + tenantId;
         if (!SAFE_SCHEMA.matcher(schema).matches()) {
-            throw DomainException.validation("Invalid schema name: " + schema); // ErrorCode.VALIDATION_ERROR → 400
+            throw new ValidationError("Invalid schema name: " + schema);
         }
         return schema;
     }
@@ -122,9 +116,9 @@ public class TenantServiceImpl implements TenantService {
         } catch (SQLException e) {
             String state = e.getSQLState();
             if ("55P03".equals(state) || "57014".equals(state)) {
-                throw DomainException.locked("Tenant is busy; try again later", e); //423
+                throw new LockedError("Tenant is busy; try again later", e);
             }
-            throw DomainException.internal("Failed to drop tenant schema", e); //500
+            throw new InternalError("Failed to drop tenant schema", e);
         }
     }
 
@@ -139,25 +133,17 @@ public class TenantServiceImpl implements TenantService {
 
     private static void validate(String name, String description) {
         if (name == null || name.trim().isEmpty()) {
-            throw unprocessable("Tenant name is required");
+            throw new ValidationError("Tenant name is required");
         }
         if (name.trim().length() > 120) {
-            throw unprocessable("Tenant name is too long (max 120)");
+            throw new ValidationError("Tenant name is too long (max 120)");
         }
         if (description != null && description.length() > 4000) {
-            throw unprocessable("Description is too long (max 4000)");
+            throw new ValidationError("Description is too long (max 4000)");
         }
     }
 
     private static String safeTrim(String s) { return s == null ? "" : s.trim(); }
-
-    private static ResponseStatusException notFound(String msg) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, msg);
-    }
-
-    private static ResponseStatusException unprocessable(String msg) {
-        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, msg);
-    }
 
 }
 

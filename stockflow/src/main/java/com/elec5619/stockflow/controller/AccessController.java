@@ -4,15 +4,14 @@ import com.elec5619.stockflow.dto.*;
 import com.elec5619.stockflow.service.AccessService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-
+import com.elec5619.stockflow.error.BadCredentialsException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import java.net.URI;
 import java.util.List;
 
@@ -26,10 +25,8 @@ public class AccessController {
     @GetMapping("/tenants")
     @PreAuthorize("isAuthenticated()")
     public List<TenantShortResp> listTenants(@AuthenticationPrincipal Long currentUserId) {
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        Long userId = (Long) auth.getPrincipal();
-        return accessService.listMyTenants(userId);
+        if (currentUserId == null) throw new BadCredentialsException();
+        return accessService.listMyTenants(currentUserId);
     }
 
     @PostMapping("/tenants/{tenantId}/access/search")
