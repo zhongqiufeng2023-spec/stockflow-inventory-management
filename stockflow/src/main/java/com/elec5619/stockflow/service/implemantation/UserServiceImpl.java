@@ -13,13 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.elec5619.stockflow.error.EmailExistsException;
 import com.elec5619.stockflow.error.BadCredentialsException;
 
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepo;
     private final PasswordEncoder encoder;
-    private final JwtTokenService tokens;
     private final TenantService tenantService;
 
     @Override
