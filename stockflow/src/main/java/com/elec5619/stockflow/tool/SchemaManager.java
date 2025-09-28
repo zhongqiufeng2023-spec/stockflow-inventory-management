@@ -119,13 +119,11 @@ public class SchemaManager {
                 Metadata metadata = sources.getMetadataBuilder().build();
 
                 try (SessionFactory ignored = metadata.buildSessionFactory()) {
-                    // no-op
                 }
             } finally {
                 StandardServiceRegistryBuilder.destroy(registry);
             }
 
-            // 6) 释放锁（同一连接上）
             try (PreparedStatement ps = lockConn.prepareStatement(
                     "select pg_advisory_unlock(hashtext(?))")) {
                 ps.setString(1, "init_schema:" + schema);
