@@ -6,7 +6,6 @@ import com.elec5619.stockflow.entity.Tenant;
 import com.elec5619.stockflow.entity.User;
 import com.elec5619.stockflow.entity.Access;
 import com.elec5619.stockflow.entity.type.Role;
-import com.elec5619.stockflow.error.InternalError;
 import com.elec5619.stockflow.repository.AccessRepository;
 import com.elec5619.stockflow.repository.TenantRepository;
 import com.elec5619.stockflow.repository.UserRepository;
@@ -14,12 +13,10 @@ import com.elec5619.stockflow.service.TenantService;
 import com.elec5619.stockflow.error.*;
 import com.elec5619.stockflow.tool.SchemaManager;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +35,7 @@ public class TenantServiceImpl implements TenantService {
     @Override
     public TenantResp get(Long tenantId) {
         Tenant t = tenantRepo.findById(tenantId)
-                .orElseThrow(() ->new NotFoundError("Tenant", tenantId));
+                .orElseThrow(() ->new TenantNotFoundException(tenantId));
         return toResp(t);
     }
 
@@ -47,7 +44,7 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public TenantResp update(Long tenantId, TenantReq req) {
         Tenant t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> new NotFoundError("Tenant", tenantId));
+                .orElseThrow(() -> new TenantNotFoundException(tenantId));
 
 
         String nextName = req.name() != null ? req.name().trim() : t.getName();
@@ -68,7 +65,7 @@ public class TenantServiceImpl implements TenantService {
         validate(name, description);
 
         User owner = userRepo.findById(userId)
-                .orElseThrow(() -> new NotFoundError("User", userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
 
         Tenant t = new Tenant();
         t.setName(name);
@@ -98,13 +95,12 @@ public class TenantServiceImpl implements TenantService {
     @Transactional
     public void delete(Long tenantId) {
         var t = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tenant not found"));
+                .orElseThrow(() ->new TenantNotFoundException(tenantId));
         accessRepo.deleteByTenantId(tenantId);
         try {
             schemaManager.dropTenant(t.getId());
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Drop schema failed, tenant id: " + t.getId(), e);
+            throw new InternalException("Drop schema failed, tenant id: " + t.getId(), e);
         }
         tenantRepo.deleteById(tenantId);
     }
@@ -116,13 +112,13 @@ public class TenantServiceImpl implements TenantService {
 
     private static void validate(String name, String description) {
         if (name == null || name.trim().isEmpty()) {
-            throw new ValidationError("Tenant name is required");
+            throw new TenantNameRequiredException();
         }
         if (name.trim().length() > 120) {
-            throw new ValidationError("Tenant name is too long (max 120)");
+            throw new TenantNameTooLongException(120);
         }
         if (description != null && description.length() > 4000) {
-            throw new ValidationError("Description is too long (max 4000)");
+            throw new TenantDescriptionTooLongException(4000);
         }
     }
 

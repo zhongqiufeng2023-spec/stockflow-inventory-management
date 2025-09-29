@@ -46,7 +46,7 @@ public class AccessServiceImpl implements AccessService {
         String cached = redisTemplate.opsForValue().get(key);
         if (cached != null) {
             if ("-".equals(cached)) {
-                throw new AccessDeniedError("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
+                throw new NoRoleInTenantException(tenantId, userId);
             }
             return Role.valueOf(cached);
         }
@@ -58,7 +58,7 @@ public class AccessServiceImpl implements AccessService {
             return roleOpt.get();
         } else {
             redisTemplate.opsForValue().set(key, "-", 30, TimeUnit.SECONDS);
-            throw new AccessDeniedError("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
+            throw new NoRoleInTenantException(tenantId, userId);
         }
     }
 
@@ -99,16 +99,17 @@ public class AccessServiceImpl implements AccessService {
         String email = normalizeEmail(req.email());
         Role role = Objects.requireNonNull(req.role(), "role is required");
 
-        if (email.isEmpty()) throw new ValidationError("email is required");
-        if (isInvalidEmail(email)) throw new ValidationError("email is invalid");
+        if (email.isEmpty()) throw new EmailRequiredException();
+        if (isInvalidEmail(email)) throw new InvalidEmailException(email);
 
         Tenant tenant = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> new NotFoundError("Tenant", tenantId));
+                .orElseThrow(() -> new TenantNotFoundException(tenantId));
 
-        User user = userRepo.findByEmailIgnoreCase(email).orElseThrow(() -> new NotFoundError("User", email));
+        User user = userRepo.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
 
         if (accessRepo.existsByUser_IdAndTenant_Id(user.getId(), tenantId)) {
-            throw new ConflictError("User already in the tenant");
+            throw new UserAlreadyInTenantException(tenantId, user.getId());
         }
 
         Access membership = new Access();
@@ -125,30 +126,30 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public AccessResp updateOne(Long tenantId, Long userId, AccessResp patch) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> new NotFoundError("Access", userId));
+                .orElseThrow(() -> new AccessNotFoundException(tenantId, userId));
 
         User user = membership.getUser();
 
         if (patch.name() != null) {
             String nextName = trimToEmpty(patch.name());
-            if (nextName.isEmpty()) throw new ValidationError("name is required");
+            if (nextName.isEmpty()) throw new TenantNameRequiredException();
             user.setName(nextName);
         }
         if (patch.email() != null) {
             String nextEmail = normalizeEmail(patch.email());
-            if (nextEmail.isEmpty()) throw new ValidationError("email is required");
-            if (isInvalidEmail(nextEmail)) throw new ValidationError("email is invalid");
+            if (nextEmail.isEmpty()) throw new EmailRequiredException();
+            if (isInvalidEmail(nextEmail)) throw new InvalidEmailException(nextEmail);
 
             boolean emailTaken = userRepo.existsByEmailIgnoreCaseAndIdNot(nextEmail, user.getId());
-            if (emailTaken) throw new ConflictError("email already exists");
+            if (emailTaken) throw new EmailExistsException(nextEmail);
             user.setEmail(nextEmail);
         }
         if (patch.role() != null) {
             if (membership.getRole() == Role.OWNER) {
-                throw new AccessDeniedError("Owner role cannot be modified");
+                throw new OwnerRoleImmutableException();
             }
             if (patch.role() == Role.OWNER) {
-                throw new AccessDeniedError("Can not add owner role");
+                throw new CannotGrantOwnerRoleException();
             }
             membership.setRole(patch.role());
         }
@@ -161,10 +162,10 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public void deleteOne(Long tenantId, Long userId) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> new NotFoundError("Access", userId));
+                .orElseThrow(() -> new CannotGrantOwnerRoleException());
 
         if (membership.getRole() == Role.OWNER) {
-            throw new AccessDeniedError("Owner cannot be removed from tenant");
+            throw new OwnerRoleImmutableException();
         }
 
         accessRepo.deleteByTenant_IdAndUser_Id(tenantId, userId);
