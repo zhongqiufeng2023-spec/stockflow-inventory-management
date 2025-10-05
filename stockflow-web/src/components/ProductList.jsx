@@ -14,9 +14,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
 import {
+  searchMany as getProducts,
   deleteOne as deleteProduct,
-  getMany as getProducts,
-} from '../data/product_server';
+} from '../data/product_api';
+
 import PageContainer from './PageContainer';
 
 const INITIAL_PAGE_SIZE = 10;
@@ -29,6 +30,11 @@ export default function ProductList() {
   const dialogs = useDialogs();
   const notifications = useNotifications();
 
+   const tenantId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_tenant_id');
+    return Number(v ?? '1');
+  }, []);
+
   const [paginationModel, setPaginationModel] = React.useState({
     page: searchParams.get('page') ? Number(searchParams.get('page')) : 0,
     pageSize: searchParams.get('pageSize')
@@ -38,7 +44,7 @@ export default function ProductList() {
   const [filterModel, setFilterModel] = React.useState(
     searchParams.get('filter')
       ? JSON.parse(searchParams.get('filter') ?? '')
-      : { items: [] },
+      : { items: [], quickFilterValues: [] },
   );
   const [sortModel, setSortModel] = React.useState(
     searchParams.get('sort') ? JSON.parse(searchParams.get('sort') ?? '') : [],
@@ -91,13 +97,17 @@ export default function ProductList() {
     setError(null);
     setIsLoading(true);
     try {
-      const listData = await getProducts({ paginationModel, sortModel, filterModel });
-      setRowsState({ rows: listData.items, rowCount: listData.itemCount });
+      const listData = await getProducts(tenantId, {
+        paginationModel,
+        sortModel,
+        filterModel,
+      });
+      setRowsState({ rows: listData.rows, rowCount: listData.rowCount });
     } catch (e) {
       setError(e);
     }
     setIsLoading(false);
-  }, [paginationModel, sortModel, filterModel]);
+  }, [tenantId, paginationModel, sortModel, filterModel]);
 
   React.useEffect(() => { loadData(); }, [loadData]);
 
@@ -131,7 +141,7 @@ export default function ProductList() {
 
       setIsLoading(true);
       try {
-        await deleteProduct(product.id);
+        await deleteProduct(tenantId, product.id);
         notifications.show('Product deleted successfully.', { severity: 'success', autoHideDuration: 3000 });
         loadData();
       } catch (e) {
@@ -139,7 +149,7 @@ export default function ProductList() {
       }
       setIsLoading(false);
     },
-    [dialogs, notifications, loadData],
+    [tenantId, dialogs, notifications, loadData],
   );
 
   const initialState = React.useMemo(

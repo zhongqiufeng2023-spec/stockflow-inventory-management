@@ -18,7 +18,7 @@ import useNotifications from '../hooks/useNotifications/useNotifications';
 import {
   getOne as getProduct,
   deleteOne as deleteProduct,
-} from '../data/product_server';
+} from '../data/product_api';
 import PageContainer from './PageContainer';
 
 const fmtMoney = (n) =>
@@ -32,6 +32,11 @@ export default function ProductShow() {
   const dialogs = useDialogs();
   const notifications = useNotifications();
 
+  const tenantId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_tenant_id');
+    return Number(v ?? '1');
+  }, []);
+
   const [product, setProduct] = React.useState(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
@@ -40,13 +45,13 @@ export default function ProductShow() {
     setError(null);
     setIsLoading(true);
     try {
-      const data = await getProduct(Number(id));
+      const data = await getProduct(tenantId, Number(id));
       setProduct(data);
     } catch (e) {
       setError(e);
     }
     setIsLoading(false);
-  }, [id]);
+  }, [tenantId, id]);
 
   React.useEffect(() => {
     loadData();
@@ -68,7 +73,7 @@ export default function ProductShow() {
 
     setIsLoading(true);
     try {
-      await deleteProduct(Number(id));
+      await deleteProduct(tenantId, Number(id));
       notifications.show('Product deleted successfully.', {
         severity: 'success',
         autoHideDuration: 3000,
@@ -81,7 +86,7 @@ export default function ProductShow() {
       });
     }
     setIsLoading(false);
-  }, [product, dialogs, id, navigate, notifications]);
+  }, [tenantId, product, dialogs, id, navigate, notifications]);
 
   const handleBack = React.useCallback(() => {
     navigate('/home/product');
@@ -105,7 +110,6 @@ export default function ProductShow() {
     return product ? (
       <Box sx={{ flexGrow: 1, width: '100%' }}>
         <Grid container spacing={2} sx={{ width: '100%' }}>
-          {/* 可选：展示只读的 ID */}
           <Grid item xs={12} sm={6}>
             <Paper sx={{ px: 2, py: 1 }}>
               <Typography variant="overline">ID</Typography>
@@ -184,4 +188,3 @@ export default function ProductShow() {
     </PageContainer>
   );
 }
-

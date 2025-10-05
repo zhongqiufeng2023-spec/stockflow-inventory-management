@@ -57,4 +57,11 @@ public class ProductController {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(pageSize,1), 200));
         return productService.list(tenantId, keyword, pageable);
     }
+
+    @PostMapping("/search")
+    @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)")
+    public PagedResult<ProductResp> search(@PathVariable Long tenantId,
+                                           @RequestBody @Valid SearchReq req) {
+        return productService.search(tenantId, req);
+    }
 }
