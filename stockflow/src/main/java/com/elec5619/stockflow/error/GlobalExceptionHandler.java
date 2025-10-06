@@ -25,9 +25,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ProblemDetail> handleDomain(DomainException ex, HttpServletRequest req) {
         HttpStatus status = switch (ex.getCode()) {
-            case EMAIL_EXISTS -> HttpStatus.CONFLICT;
-            case BAD_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
-            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+            case EMAIL_EXISTS, CONFLICT -> HttpStatus.CONFLICT;        // 409
+            case BAD_CREDENTIALS        -> HttpStatus.UNAUTHORIZED;    // 401
+            case ACCESS_DENIED          -> HttpStatus.FORBIDDEN;       // 403
+            case VALIDATION_ERROR       -> HttpStatus.BAD_REQUEST;     // 400
+            case NOT_FOUND              -> HttpStatus.NOT_FOUND;       // 404
+            case LOCKED                 -> HttpStatus.LOCKED;          // 423
+            default                     -> HttpStatus.INTERNAL_SERVER_ERROR; // 500
         };
         return ResponseEntity.status(status)
                 .body(problem(status, ex.getCode(), ex.getMessage(), req));

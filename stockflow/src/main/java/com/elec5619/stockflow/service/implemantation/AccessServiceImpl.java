@@ -20,14 +20,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.server.ResponseStatusException;
-
+import com.elec5619.stockflow.error.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
@@ -49,7 +46,7 @@ public class AccessServiceImpl implements AccessService {
         String cached = redisTemplate.opsForValue().get(key);
         if (cached != null) {
             if ("-".equals(cached)) {
-                throw new AccessDeniedException("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
+                throw new NoRoleInTenantException(tenantId, userId);
             }
             return Role.valueOf(cached);
         }
@@ -61,7 +58,7 @@ public class AccessServiceImpl implements AccessService {
             return roleOpt.get();
         } else {
             redisTemplate.opsForValue().set(key, "-", 30, TimeUnit.SECONDS);
-            throw new AccessDeniedException("User has no role in the tenant: user=" + userId + ", tenant=" + tenantId);
+            throw new NoRoleInTenantException(tenantId, userId);
         }
     }
 
@@ -102,16 +99,17 @@ public class AccessServiceImpl implements AccessService {
         String email = normalizeEmail(req.email());
         Role role = Objects.requireNonNull(req.role(), "role is required");
 
-        if (email.isEmpty()) throw unprocessable("email is required");
-        if (isInvalidEmail(email)) throw unprocessable("email is invalid");
+        if (email.isEmpty()) throw new EmailRequiredException();
+        if (isInvalidEmail(email)) throw new InvalidEmailException(email);
 
         Tenant tenant = tenantRepo.findById(tenantId)
-                .orElseThrow(() -> notFound("Tenant not found"));
+                .orElseThrow(() -> new TenantNotFoundException(tenantId));
 
-        User user = userRepo.findByEmailIgnoreCase(email).orElseThrow(() -> notFound("User not found"));
+        User user = userRepo.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
 
         if (accessRepo.existsByUser_IdAndTenant_Id(user.getId(), tenantId)) {
-            throw conflict("User already in the tenant");
+            throw new UserAlreadyInTenantException(tenantId, user.getId());
         }
 
         Access membership = new Access();
@@ -128,30 +126,30 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public AccessResp updateOne(Long tenantId, Long userId, AccessResp patch) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> notFound("Access row not found"));
+                .orElseThrow(() -> new AccessNotFoundException(tenantId, userId));
 
         User user = membership.getUser();
 
         if (patch.name() != null) {
             String nextName = trimToEmpty(patch.name());
-            if (nextName.isEmpty()) throw unprocessable("name is required");
+            if (nextName.isEmpty()) throw new TenantNameRequiredException();
             user.setName(nextName);
         }
         if (patch.email() != null) {
             String nextEmail = normalizeEmail(patch.email());
-            if (nextEmail.isEmpty()) throw unprocessable("email is required");
-            if (isInvalidEmail(nextEmail)) throw unprocessable("email is invalid");
+            if (nextEmail.isEmpty()) throw new EmailRequiredException();
+            if (isInvalidEmail(nextEmail)) throw new InvalidEmailException(nextEmail);
 
             boolean emailTaken = userRepo.existsByEmailIgnoreCaseAndIdNot(nextEmail, user.getId());
-            if (emailTaken) throw conflict("email already exists");
+            if (emailTaken) throw new EmailExistsException(nextEmail);
             user.setEmail(nextEmail);
         }
         if (patch.role() != null) {
             if (membership.getRole() == Role.OWNER) {
-                throw new AccessDeniedException("Owner role cannot be modified");
+                throw new OwnerRoleImmutableException();
             }
             if (patch.role() == Role.OWNER) {
-                throw new AccessDeniedException("Can not add owner role");
+                throw new CannotGrantOwnerRoleException();
             }
             membership.setRole(patch.role());
         }
@@ -164,10 +162,10 @@ public class AccessServiceImpl implements AccessService {
     @Transactional
     public void deleteOne(Long tenantId, Long userId) {
         Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)
-                .orElseThrow(() -> notFound("Access row not found"));
+                .orElseThrow(() -> new CannotGrantOwnerRoleException());
 
         if (membership.getRole() == Role.OWNER) {
-            throw new AccessDeniedException("Owner cannot be removed from tenant");
+            throw new OwnerRoleImmutableException();
         }
 
         accessRepo.deleteByTenant_IdAndUser_Id(tenantId, userId);
@@ -296,17 +294,5 @@ public class AccessServiceImpl implements AccessService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() { action.run(); }
         });
-    }
-
-    private static ResponseStatusException notFound(String msg) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, msg);
-    }
-
-    private static ResponseStatusException conflict(String msg) {
-        return new ResponseStatusException(HttpStatus.CONFLICT, msg);
-    }
-
-    private static ResponseStatusException unprocessable(String msg) {
-        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, msg);
     }
 }
