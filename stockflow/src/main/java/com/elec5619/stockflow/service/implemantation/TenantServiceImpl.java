@@ -84,7 +84,7 @@ public class TenantServiceImpl implements TenantService {
                 try {
                     schemaManager.initTenant(tenantId, tenantEntities, false);
                 } catch (Exception e) {
-                    System.out.println(e.getMessage());
+                    throw new InternalException("Create schema failed, tenant id: " + tenantId, e);
                 }
             }
         });
