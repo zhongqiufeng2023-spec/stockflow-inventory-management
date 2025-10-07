@@ -16,7 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
+import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +32,16 @@ public class ProductServiceImpl implements ProductService {
         return new ProductResp(p.getId(), p.getName(), p.getCategory(),
                 p.getSupplier(), p.getPrice(), p.getVersion());
     }
+
+    private static String norm(String s) {
+        if (s == null) return "";
+        return s.trim()
+                .replace('–','-')
+                .replace('—','-')
+                .replace('－','-')
+                .replaceAll("\\s+", " ");
+    }
+
 
     @Override
     @Transactional
@@ -130,7 +140,6 @@ public class ProductServiceImpl implements ProductService {
                     .map(SearchReq.PaginationModel::pageSize)
                     .orElse(20);
             size = Math.min(Math.max(size, 1), 200);
-
             Sort sort = Sort.unsorted();
             List<SearchReq.SortItem> sortItems = Optional.ofNullable(req)
                     .map(SearchReq::sortModel)
@@ -146,9 +155,7 @@ public class ProductServiceImpl implements ProductService {
             }
             if (!orders.isEmpty()) sort = Sort.by(orders);
             Pageable pageable = PageRequest.of(Math.max(page, 0), size, sort);
-
-            List<Specification<Product>> conditions = new ArrayList<>();
-
+            Specification<Product> spec = (root, q, cb) -> cb.conjunction();
             SearchReq.FilterModel fm = (req == null) ? null : req.filterModel();
             if (fm != null && fm.items() != null) {
                 for (SearchReq.FilterItem it : fm.items()) {
@@ -158,89 +165,96 @@ public class ProductServiceImpl implements ProductService {
                     final String op = it.operator().toLowerCase();
                     final Object val = it.value();
 
-                    Specification<Product> sp = switch (op) {
-                        case "eq" -> (root, query, cb) ->
-                                cb.equal(root.get(field), cast(field, val));
+                    Specification<Product> cond;
+                    switch (op) {
+                        case "eq":
+                            cond = (root, query, cb) -> cb.equal(root.get(field), cast(field, val));
+                            break;
+                        case "like":
+                            cond = STRING_FIELDS.contains(field)
+                                    ? (root, query, cb) -> cb.like(
+                                    cb.lower(root.get(field).as(String.class)),
+                                    "%" + norm(String.valueOf(val)).toLowerCase() + "%"
+                            )
+                                    : (root, query, cb) -> cb.conjunction();
+                            break;
+                        case "gt":
+                            cond = (root, query, cb) -> {
+                                if ("price".equals(field)) {
+                                    var v = (java.math.BigDecimal) cast(field, val);
+                                    return cb.greaterThan(root.get("price"), v);
+                                } else if ("id".equals(field) || "version".equals(field)) {
+                                    var v = (Long) cast(field, val);
+                                    return cb.greaterThan(root.get(field), v);
+                                }
+                                return cb.conjunction();
+                            };
+                            break;
+                        case "gte":
+                            cond = (root, query, cb) -> {
+                                if ("price".equals(field)) {
+                                    var v = (java.math.BigDecimal) cast(field, val);
+                                    return cb.greaterThanOrEqualTo(root.get("price"), v);
+                                } else if ("id".equals(field) || "version".equals(field)) {
+                                    var v = (Long) cast(field, val);
+                                    return cb.greaterThanOrEqualTo(root.get(field), v);
+                                }
+                                return cb.conjunction();
+                            };
+                            break;
+                        case "lt":
+                            cond = (root, query, cb) -> {
+                                if ("price".equals(field)) {
+                                    var v = (java.math.BigDecimal) cast(field, val);
+                                    return cb.lessThan(root.get("price"), v);
+                                } else if ("id".equals(field) || "version".equals(field)) {
+                                    var v = (Long) cast(field, val);
+                                    return cb.lessThan(root.get(field), v);
+                                }
+                                return cb.conjunction();
+                            };
+                            break;
+                        case "lte":
+                            cond = (root, query, cb) -> {
+                                if ("price".equals(field)) {
+                                    var v = (java.math.BigDecimal) cast(field, val);
+                                    return cb.lessThanOrEqualTo(root.get("price"), v);
+                                } else if ("id".equals(field) || "version".equals(field)) {
+                                    var v = (Long) cast(field, val);
+                                    return cb.lessThanOrEqualTo(root.get(field), v);
+                                }
+                                return cb.conjunction();
+                            };
+                            break;
+                        case "in":
+                            cond = (root, query, cb) -> {
+                                List<?> list = (val instanceof List<?> l) ? l : List.of(val);
+                                return root.get(field).in(list.stream().map(v -> cast(field, v)).toList());
+                            };
+                            break;
+                        default:
+                            cond = (root, query, cb) -> cb.conjunction();
+                    }
 
-                        case "like" -> (root, query, cb) ->
-                                STRING_FIELDS.contains(field)
-                                        ? cb.like(cb.lower(root.get(field).as(String.class)),
-                                        "%" + String.valueOf(val).toLowerCase() + "%")
-                                        : cb.conjunction();
-
-                        case "gt" -> (root, query, cb) -> {
-                            if ("price".equals(field)) {
-                                var v = (java.math.BigDecimal) cast(field, val);
-                                return cb.greaterThan(root.get("price"), v);
-                            } else if ("id".equals(field) || "version".equals(field)) {
-                                var v = (Long) cast(field, val);
-                                return cb.greaterThan(root.get(field), v);
-                            }
-                            return cb.conjunction();
-                        };
-
-                        case "gte" -> (root, query, cb) -> {
-                            if ("price".equals(field)) {
-                                var v = (java.math.BigDecimal) cast(field, val);
-                                return cb.greaterThanOrEqualTo(root.get("price"), v);
-                            } else if ("id".equals(field) || "version".equals(field)) {
-                                var v = (Long) cast(field, val);
-                                return cb.greaterThanOrEqualTo(root.get(field), v);
-                            }
-                            return cb.conjunction();
-                        };
-
-                        case "lt" -> (root, query, cb) -> {
-                            if ("price".equals(field)) {
-                                var v = (java.math.BigDecimal) cast(field, val);
-                                return cb.lessThan(root.get("price"), v);
-                            } else if ("id".equals(field) || "version".equals(field)) {
-                                var v = (Long) cast(field, val);
-                                return cb.lessThan(root.get(field), v);
-                            }
-                            return cb.conjunction();
-                        };
-
-                        case "lte" -> (root, query, cb) -> {
-                            if ("price".equals(field)) {
-                                var v = (java.math.BigDecimal) cast(field, val);
-                                return cb.lessThanOrEqualTo(root.get("price"), v);
-                            } else if ("id".equals(field) || "version".equals(field)) {
-                                var v = (Long) cast(field, val);
-                                return cb.lessThanOrEqualTo(root.get(field), v);
-                            }
-                            return cb.conjunction();
-                        };
-
-                        case "in" -> (root, query, cb) -> {
-                            List<?> list = (val instanceof List<?> l) ? l : List.of(val);
-                            return root.get(field).in(list.stream().map(v -> cast(field, v)).toList());
-                        };
-
-                        default -> (root, query, cb) -> cb.conjunction();
-                    };
-
-                    conditions.add(sp);
+                    spec = spec.and(cond);
                 }
             }
 
             if (fm != null && fm.quickFilterValues() != null && !fm.quickFilterValues().isEmpty()) {
-                conditions.add((root, query, cb) -> {
-                    var disj = cb.disjunction();
+                Specification<Product> quick = (root, query, cb) -> {
+                    List<Predicate> orPreds = new ArrayList<>();
                     for (String kw : fm.quickFilterValues()) {
                         if (kw == null || kw.isBlank()) continue;
-                        String k = "%" + kw.toLowerCase() + "%";
-                        disj.getExpressions().add(cb.like(cb.lower(root.get("name").as(String.class)), k));
-                        disj.getExpressions().add(cb.like(cb.lower(root.get("category").as(String.class)), k));
-                        disj.getExpressions().add(cb.like(cb.lower(root.get("supplier").as(String.class)), k));
+                        String k = "%" + norm(kw).toLowerCase() + "%";
+                        orPreds.add(cb.like(cb.lower(root.get("name").as(String.class)), k));
+                        orPreds.add(cb.like(cb.lower(root.get("category").as(String.class)), k));
+                        orPreds.add(cb.like(cb.lower(root.get("supplier").as(String.class)), k));
                     }
-                    return disj.getExpressions().isEmpty() ? cb.conjunction() : disj;
-                });
+                    return orPreds.isEmpty() ? cb.conjunction() : cb.or(orPreds.toArray(new Predicate[0]));
+                };
+                spec = spec.and(quick);
             }
 
-            Specification<Product> spec = conditions.isEmpty()
-                    ? ((root, q, cb) -> cb.conjunction())
-                    : Specification.allOf(conditions);
 
             Page<Product> p = productRepo.findAll(spec, pageable);
             return new PagedResult<>(p.map(ProductServiceImpl::toResp).toList(), p.getTotalElements());

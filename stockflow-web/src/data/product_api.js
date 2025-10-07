@@ -52,11 +52,17 @@ function toSearchReq({ paginationModel, filterModel, sortModel }) {
 
 export async function searchMany(tenantId, { paginationModel, filterModel, sortModel }) {
   const body = toSearchReq({ paginationModel, filterModel, sortModel });
-  const data = await http(`/tenants/${encodeURIComponent(String(tenantId))}/products/search`, {
-    method: "POST",
-    body,
-  });
-  return { rows: data.items, rowCount: data.total };
+
+  console.log('[searchMany] req →', { tenantId, body });
+  const data = await http(
+    `/tenants/${encodeURIComponent(String(tenantId))}/products/search`,
+    { method: 'POST', body }
+  );
+  console.log('[searchMany] res ←', data);
+  return {
+    rows: data?.items ?? [],
+    rowCount: (data?.itemCount ?? data?.total ?? 0), 
+  };
 }
 
 export async function getOne(tenantId, id) {
