@@ -226,6 +226,9 @@ public class ProductServiceImpl implements ProductService {
                                 return cb.conjunction();
                             };
                             break;
+                        case "ne":
+                              cond = (root, query, cb) -> cb.notEqual(root.get(field), cast(field, val));
+                              break;
                         case "in":
                             cond = (root, query, cb) -> {
                                 List<?> list = (val instanceof List<?> l) ? l : List.of(val);

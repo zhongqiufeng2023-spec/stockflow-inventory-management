@@ -3,7 +3,8 @@ import { http } from "./server_tools";
 const OP_MAP = {
   contains: "like",
   equals: "eq",
-  
+   "!=": "ne",
+   isAnyOf: "in",    
   startsWith: "like", 
   endsWith: "like",
   "=": "eq",
@@ -12,7 +13,6 @@ const OP_MAP = {
   "<": "lt",
   ">=": "gte",
   "<=": "lte",
-  "!=": "ne",
 };
 
 function toSearchReq({ paginationModel, filterModel, sortModel }) {
