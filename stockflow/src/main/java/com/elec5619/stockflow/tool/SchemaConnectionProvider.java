@@ -18,6 +18,7 @@ public class SchemaConnectionProvider implements MultiTenantConnectionProvider<S
 
     private String pickSchema(String tenantId) throws SQLException {
         if (tenantId == null || tenantId.isBlank()) return "public";
+        if ("public".equalsIgnoreCase(tenantId.trim())) return "public";
         String schema = "tenant_" + tenantId.trim();
 
         if (!SAFE_SCHEMA.matcher(schema).matches()) {
@@ -45,6 +46,7 @@ public class SchemaConnectionProvider implements MultiTenantConnectionProvider<S
         Connection c = dataSource.getConnection();
         String schema = pickSchema(tenantIdentifier);
         c.setSchema(schema);
+        System.out.println("[MT] switch to schema: " + pickSchema(tenantIdentifier));
         return c;
     }
 

@@ -2,9 +2,9 @@ import * as React from 'react';
 import { useNavigate } from 'react-router';
 import useNotifications from '../hooks/useNotifications/useNotifications';
 import {
-  createOne as createProduct,
-  validate as validateProduct,
-} from '../data/product_server';
+   createOne as createProduct,
+   validate as validateProduct,
+} from '../data/product_api';
 import ProductForm from './ProductForm';
 import PageContainer from './PageContainer';
 
@@ -18,6 +18,11 @@ const INITIAL_FORM_VALUES = {
 export default function ProductCreate() {
   const navigate = useNavigate();
   const notifications = useNotifications();
+
+  const tenantId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_tenant_id');
+    return Number(v ?? '1');
+  }, []);
 
   const [formState, setFormState] = React.useState(() => ({
     values: INITIAL_FORM_VALUES,
@@ -62,12 +67,18 @@ export default function ProductCreate() {
     setFormErrors({});
 
     try {
-      const created = await createProduct(formValues);
+
+      await createProduct(tenantId, {
+        name: formValues.name,
+        category: formValues.category,
+        supplier: formValues.supplier,
+        price: Number(formValues.price),
+      });
+
       notifications.show('Product created successfully.', {
         severity: 'success',
         autoHideDuration: 3000,
       });
-
       navigate('/home/product');
     } catch (e) {
       notifications.show(`Failed to create product. Reason: ${e.message}`, {
@@ -76,7 +87,7 @@ export default function ProductCreate() {
       });
       throw e;
     }
-  }, [formValues, navigate, notifications, setFormErrors]);
+  }, [tenantId, formValues, navigate, notifications, setFormErrors]);
 
   return (
     <PageContainer
