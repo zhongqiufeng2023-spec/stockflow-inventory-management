@@ -3,12 +3,16 @@ import { http } from "./server_tools";
 const OP_MAP = {
   contains: "like",
   equals: "eq",
+  
   startsWith: "like", 
   endsWith: "like",
+  "=": "eq",
+  is: "eq",
   ">": "gt",
   "<": "lt",
   ">=": "gte",
   "<=": "lte",
+  "!=": "ne",
 };
 
 function toSearchReq({ paginationModel, filterModel, sortModel }) {
