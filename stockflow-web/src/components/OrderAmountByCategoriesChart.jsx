@@ -3,10 +3,11 @@ import PropTypes from 'prop-types';
 import { useTheme } from '@mui/material/styles';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
 import { LineChart } from '@mui/x-charts/LineChart';
+import dayjs from 'dayjs';
+import { fetchOrdersSeries } from '../data/dashboard_server';
 
 function AreaGradient({ color, id }) {
   return (
@@ -41,7 +42,77 @@ function getDaysInMonth(month, year) {
 
 export default function OrderAmountByCategoriesChart() {
   const theme = useTheme();
-  const data = getDaysInMonth(4, 2024);
+  const [xDays, setXDays] = React.useState(() => getDaysInMonth(dayjs().month() + 1, dayjs().year()));
+  const [series, setSeries] = React.useState([]);
+  const [total, setTotal] = React.useState(0);
+
+  const refYearMonth = React.useRef({ y: dayjs().year(), m: dayjs().month() + 1 });
+
+  const rebuildSeries = React.useCallback((resp) => {
+    const days = resp?.days || [];
+    const byCat = resp?.seriesByCategory || {};
+    setXDays(days.map(d => {
+      const dt = new Date(refYearMonth.current.y, refYearMonth.current.m - 1, Number(d));
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }));
+    const sers = Object.entries(byCat).map(([cat, arr]) => ({ id: cat, label: cat, showMark: false, curve: 'linear', stack: 'total', area: true, stackOrder: 'ascending', data: arr }));
+    setSeries(sers);
+    const t = Object.values(byCat).reduce((sum, arr) => sum + arr.reduce((a, b) => a + b, 0), 0);
+    setTotal(t);
+  }, []);
+
+  React.useEffect(() => {
+    const y = refYearMonth.current.y;
+    const m = refYearMonth.current.m;
+    const tenantId = sessionStorage.getItem('stockflow_tenant_id');
+    if (!tenantId) return;
+    setSeries([]); setTotal(0); // clear stale data on mount
+    fetchOrdersSeries({ year: y, month: m }).then(rebuildSeries).catch(() => {});
+  }, [rebuildSeries]);
+
+  React.useEffect(() => {
+    const onMonthChange = (e) => {
+      const y = Number(e.detail?.year);
+      const m = Number(e.detail?.month);
+      if (!y || !m) return;
+      refYearMonth.current = { y, m };
+      setSeries([]); setTotal(0);
+      fetchOrdersSeries({ year: y, month: m }).then(rebuildSeries).catch(() => {});
+    };
+    window.addEventListener('dashboard:month-change', onMonthChange);
+    return () => window.removeEventListener('dashboard:month-change', onMonthChange);
+  }, [rebuildSeries]);
+
+  // Clear and refetch on user/tenant change
+  React.useEffect(() => {
+    const onAuthChange = () => {
+      const t = sessionStorage.getItem('stockflow_tenant_id');
+      if (!t) { setSeries([]); setTotal(0); return; }
+      const y = refYearMonth.current.y;
+      const m = refYearMonth.current.m;
+      setSeries([]); setTotal(0);
+      fetchOrdersSeries({ year: y, month: m }).then(rebuildSeries).catch(() => {});
+    };
+    window.addEventListener('tenant:change', onAuthChange);
+    window.addEventListener('auth:change', onAuthChange);
+    return () => {
+      window.removeEventListener('tenant:change', onAuthChange);
+      window.removeEventListener('auth:change', onAuthChange);
+    };
+  }, [rebuildSeries]);
+
+  // Fetch when tenant is selected the first time (initial page entry)
+  React.useEffect(() => {
+    const onTenantChange = () => {
+      const y = refYearMonth.current.y;
+      const m = refYearMonth.current.m;
+      const tenantId = sessionStorage.getItem('stockflow_tenant_id');
+      if (!tenantId) return;
+      fetchOrdersSeries({ year: y, month: m }).then(rebuildSeries).catch(() => {});
+    };
+    window.addEventListener('tenant:change', onTenantChange);
+    return () => window.removeEventListener('tenant:change', onTenantChange);
+  }, [rebuildSeries]);
 
   const colorPalette = [
     theme.palette.primary.light,
@@ -56,78 +127,16 @@ export default function OrderAmountByCategoriesChart() {
           Order Amount By Categories
         </Typography>
         <Stack sx={{ justifyContent: 'space-between' }}>
-          <Stack
-            direction="row"
-            sx={{
-              alignContent: { xs: 'center', sm: 'flex-start' },
-              alignItems: 'center',
-              gap: 1,
-            }}
-          >
-            <Typography variant="h4" component="p">
-              13,277
-            </Typography>
-            <Chip size="small" color="success" label="+35%" />
+          <Stack direction="row" sx={{ alignContent: { xs: 'center', sm: 'flex-start' }, alignItems: 'center', gap: 1 }}>
+            <Typography variant="h4" component="p">{total.toLocaleString()}</Typography>
           </Stack>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Order amount per day for the last 30 days
-          </Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>Order amount per day in selected month</Typography>
         </Stack>
         <LineChart
           colors={colorPalette}
-          xAxis={[
-            {
-              scaleType: 'point',
-              data,
-              tickInterval: (index, i) => (i + 1) % 5 === 0,
-              height: 24,
-            },
-          ]}
+          xAxis={[{ scaleType: 'point', data: xDays, tickInterval: (index, i) => (i + 1) % 5 === 0, height: 24 }]}
           yAxis={[{ width: 50 }]}
-          series={[
-            {
-              id: 'direct',
-              label: 'Direct',
-              showMark: false,
-              curve: 'linear',
-              stack: 'total',
-              area: true,
-              stackOrder: 'ascending',
-              data: [
-                300, 900, 600, 1200, 1500, 1800, 2400, 2100, 2700, 3000, 1800, 3300,
-                3600, 3900, 4200, 4500, 3900, 4800, 5100, 5400, 4800, 5700, 6000,
-                6300, 6600, 6900, 7200, 7500, 7800, 8100,
-              ],
-            },
-            {
-              id: 'referral',
-              label: 'Referral',
-              showMark: false,
-              curve: 'linear',
-              stack: 'total',
-              area: true,
-              stackOrder: 'ascending',
-              data: [
-                500, 900, 700, 1400, 1100, 1700, 2300, 2000, 2600, 2900, 2300, 3200,
-                3500, 3800, 4100, 4400, 2900, 4700, 5000, 5300, 5600, 5900, 6200,
-                6500, 5600, 6800, 7100, 7400, 7700, 8000,
-              ],
-            },
-            {
-              id: 'organic',
-              label: 'Organic',
-              showMark: false,
-              curve: 'linear',
-              stack: 'total',
-              stackOrder: 'ascending',
-              data: [
-                1000, 1500, 1200, 1700, 1300, 2000, 2400, 2200, 2600, 2800, 2500,
-                3000, 3400, 3700, 3200, 3900, 4100, 3500, 4300, 4500, 4000, 4700,
-                5000, 5200, 4800, 5400, 5600, 5900, 6100, 6300,
-              ],
-              area: true,
-            },
-          ]}
+          series={series}
           height={250}
           margin={{ left: 0, right: 20, top: 20, bottom: 0 }}
           grid={{ horizontal: true }}
