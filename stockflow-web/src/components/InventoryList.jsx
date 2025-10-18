@@ -1,12 +1,10 @@
 import * as React from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import { DataGrid, GridActionsCellItem, gridClasses } from '@mui/x-data-grid';
-import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -14,9 +12,9 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
 import {
-  getMany as getInventory,
+  searchMany as getInventory,
   deleteOne as deleteInventoryRow,
-} from '../data/inventory_server';
+} from '../data/inventory_api';
 import PageContainer from './PageContainer';
 import dayjs from 'dayjs';
 
@@ -30,16 +28,19 @@ export default function InventoryList() {
   const dialogs = useDialogs();
   const notifications = useNotifications();
 
+  const tenantId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_tenant_id');
+    return Number(v ?? '1');
+  }, []);
+
   const [paginationModel, setPaginationModel] = React.useState({
     page: searchParams.get('page') ? Number(searchParams.get('page')) : 0,
-    pageSize: searchParams.get('pageSize')
-      ? Number(searchParams.get('pageSize'))
-      : INITIAL_PAGE_SIZE,
+    pageSize: searchParams.get('pageSize') ? Number(searchParams.get('pageSize')) : INITIAL_PAGE_SIZE,
   });
   const [filterModel, setFilterModel] = React.useState(
     searchParams.get('filter')
       ? JSON.parse(searchParams.get('filter') ?? '')
-      : { items: [] },
+      : { items: [], quickFilterValues: [] },
   );
   const [sortModel, setSortModel] = React.useState(
     searchParams.get('sort') ? JSON.parse(searchParams.get('sort') ?? '') : [],
@@ -89,41 +90,66 @@ export default function InventoryList() {
     setError(null);
     setIsLoading(true);
     try {
-      const listData = await getInventory({ paginationModel, sortModel, filterModel });
-      setRowsState({ rows: listData.items, rowCount: listData.itemCount });
+      const listData = await getInventory(tenantId, {
+        paginationModel,
+        sortModel,
+        filterModel,
+      });
+
+      const serverRows =
+        listData?.rows ??
+        listData?.items ??
+        listData?.content ??
+        [];
+      const total =
+        listData?.rowCount ??
+        listData?.total ??
+        listData?.totalElements ??
+        serverRows.length;
+
+      const rows = serverRows.map((r) => ({
+        id: r.productId,
+        productId: r.productId,
+        productName: r.productName ?? r.product_name ?? '-',
+        reorderPoint: r.reorderPoint ?? 0,
+        safetyLevel: r.safetyLevel ?? 0,
+        onHand: (r.onHand ?? r.stockAmount ?? 0),
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      }));
+
+      setRowsState({ rows, rowCount: Number(total) });
     } catch (e) {
       setError(e);
     }
     setIsLoading(false);
-  }, [paginationModel, sortModel, filterModel]);
+  }, [tenantId, paginationModel, sortModel, filterModel]);
 
   React.useEffect(() => { loadData(); }, [loadData]);
 
   const handleRefresh = React.useCallback(() => { if (!isLoading) loadData(); }, [isLoading, loadData]);
 
   const handleRowClick = React.useCallback(
-    ({ row }) => navigate(`/home/inventory/${row.id}`),
+    ({ row }) => navigate(`/home/inventory/${row.productId}`),
     [navigate],
   );
 
-  const handleCreateClick = React.useCallback(() => navigate('/home/inventory/new'), [navigate]);
-
   const handleRowEdit = React.useCallback(
-    (row) => () => navigate(`/home/inventory/${row.id}/edit`),
+    (row) => () => navigate(`/home/inventory/${row.productId}/edit`),
     [navigate],
   );
 
   const handleRowDelete = React.useCallback(
     (row) => async () => {
       const confirmed = await dialogs.confirm(
-        `Delete record for Product #${row.product_id} (${row.product_name})?`,
+        `Delete record for Product #${row.productId}?`,
         { title: 'Delete inventory row?', severity: 'error', okText: 'Delete', cancelText: 'Cancel' },
       );
       if (!confirmed) return;
 
       setIsLoading(true);
       try {
-        await deleteInventoryRow(row.id);
+        await deleteInventoryRow(tenantId, row.productId);
         notifications.show('Inventory row deleted.', { severity: 'success', autoHideDuration: 3000 });
         loadData();
       } catch (e) {
@@ -131,7 +157,7 @@ export default function InventoryList() {
       }
       setIsLoading(false);
     },
-    [dialogs, notifications, loadData],
+    [tenantId, dialogs, notifications, loadData],
   );
 
   const initialState = React.useMemo(
@@ -139,28 +165,29 @@ export default function InventoryList() {
     [],
   );
   const safeFmt = (raw) => (raw ? dayjs(raw).format('YYYY-MM-DD HH:mm') : '-');
+
   const columns = React.useMemo(
     () => [
-      { field: 'product_id', headerName: 'Product ID', minWidth: 110, type: 'number' },
-      { field: 'product_name', headerName: 'Product Name', minWidth: 180 }, // ✅ 新增
-      { field: 'reorder_point', headerName: 'Reorder Point', minWidth: 120, type: 'number' },
-      { field: 'safety_level', headerName: 'Safety Level', minWidth: 120, type: 'number' },
-      { field: 'stock_amount', headerName: 'Stock', minWidth: 100, type: 'number' },
+      { field: 'id', headerName: 'Product ID', minWidth: 110, type: 'number' },
+      { field: 'productName', headerName: 'Product Name', minWidth: 200 },
+      { field: 'reorderPoint', headerName: 'Reorder Point', minWidth: 120, type: 'number' },
+      { field: 'safetyLevel', headerName: 'Safety Level', minWidth: 120, type: 'number' },
+      { field: 'onHand', headerName: 'Stock', minWidth: 100, type: 'number' },
       {
-        field: 'created_at',
+        field: 'createdAt',
         headerName: 'Created At',
         minWidth: 180,
-        renderCell: (params) => safeFmt(params?.row?.created_at),
+        renderCell: (params) => safeFmt(params?.row?.createdAt),
         sortComparator: (_a, _b, p1, p2) =>
-          new Date(p1?.row?.created_at || 0) - new Date(p2?.row?.created_at || 0),
+          new Date(p1?.row?.createdAt || 0) - new Date(p2?.row?.createdAt || 0),
       },
       {
-        field: 'updated_at',
+        field: 'updatedAt',
         headerName: 'Updated At',
         minWidth: 180,
-        renderCell: (params) => safeFmt(params?.row?.updated_at),
+        renderCell: (params) => safeFmt(params?.row?.updatedAt),
         sortComparator: (_a, _b, p1, p2) =>
-          new Date(p1?.row?.updated_at || 0) - new Date(p2?.row?.updated_at || 0),
+          new Date(p1?.row?.updatedAt || 0) - new Date(p2?.row?.updatedAt || 0),
       },
       {
         field: 'actions',
@@ -195,9 +222,6 @@ export default function InventoryList() {
               </IconButton>
             </div>
           </Tooltip>
-          <Button variant="contained" onClick={handleCreateClick} startIcon={<AddIcon />}>
-            Create
-          </Button>
         </Stack>
       }
     >
@@ -210,14 +234,10 @@ export default function InventoryList() {
           <DataGrid
             rows={rowsState.rows}
             rowCount={rowsState.rowCount}
-            columns={columns.map(c =>
-              (c.field === 'actions' || c.type === 'actions')
+            columns={columns.map((c) =>
+              c.field === 'actions' || c.type === 'actions'
                 ? c
-                : {
-                  ...c,
-                  align: c.align ?? 'left',
-                  headerAlign: c.headerAlign ?? 'left'
-                }
+                : { ...c, align: c.align ?? 'left', headerAlign: c.headerAlign ?? 'left' },
             )}
             getRowId={(row) => row.id}
             pagination
@@ -251,5 +271,3 @@ export default function InventoryList() {
     </PageContainer>
   );
 }
-
-

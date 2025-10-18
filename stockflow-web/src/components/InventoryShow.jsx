@@ -16,9 +16,9 @@ import dayjs from 'dayjs';
 import { useDialogs } from '../hooks/useDialogs/useDialogs';
 import useNotifications from '../hooks/useNotifications/useNotifications';
 import {
-  getOne as getInventoryRow,
+  getOne as getInventoryRow,   
   deleteOne as deleteInventoryRow,
-} from '../data/inventory_server';
+} from '../data/inventory_api';
 import PageContainer from './PageContainer';
 
 export default function InventoryShow() {
@@ -26,6 +26,11 @@ export default function InventoryShow() {
   const navigate = useNavigate();
   const dialogs = useDialogs();
   const notifications = useNotifications();
+
+  const tenantId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_tenant_id');
+    return Number(v ?? '1');
+  }, []);
 
   const [row, setRow] = React.useState(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -35,13 +40,13 @@ export default function InventoryShow() {
     setError(null);
     setIsLoading(true);
     try {
-      const data = await getInventoryRow(Number(id));
+      const data = await getInventoryRow(tenantId, Number(id));
       setRow(data);
     } catch (e) {
       setError(e);
     }
     setIsLoading(false);
-  }, [id]);
+  }, [tenantId, id]);
 
   React.useEffect(() => { loadData(); }, [loadData]);
 
@@ -64,14 +69,14 @@ export default function InventoryShow() {
 
     setIsLoading(true);
     try {
-      await deleteInventoryRow(Number(id));
+      await deleteInventoryRow(tenantId, Number(id));
       notifications.show('Inventory row deleted.', { severity: 'success', autoHideDuration: 3000 });
       navigate('/home/inventory');
     } catch (e) {
       notifications.show(`Failed to delete. Reason: ${e.message}`, { severity: 'error', autoHideDuration: 3000 });
     }
     setIsLoading(false);
-  }, [row, id, navigate, notifications, dialogs]);
+  }, [tenantId, row, id, navigate, notifications, dialogs]);
 
   const handleBack = React.useCallback(() => {
     navigate('/home/inventory');
@@ -176,5 +181,3 @@ export default function InventoryShow() {
     </PageContainer>
   );
 }
-
-

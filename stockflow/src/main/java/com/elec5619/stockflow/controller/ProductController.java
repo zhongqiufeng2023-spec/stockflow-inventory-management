@@ -25,13 +25,11 @@ public class ProductController {
         ProductResp resp = productService.create(tenantId, req);
         return ResponseEntity.created(URI.create("/api/tenants/" + tenantId + "/products/" + resp.id())).body(resp);
     }
-
     @GetMapping("/{id}")
     @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)")
     public ProductResp get(@PathVariable Long tenantId, @PathVariable Long id) {
         return productService.get(tenantId, id);
     }
-
     @PutMapping("/{id}")
     @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)")
     public ProductResp update(@PathVariable Long tenantId,
@@ -40,14 +38,12 @@ public class ProductController {
                               @Valid @RequestBody ProductReq req) {
         return productService.update(tenantId, id, req, version);
     }
-
     @DeleteMapping("/{id}")
     @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)")
     public ResponseEntity<Void> delete(@PathVariable Long tenantId, @PathVariable Long id) {
         productService.delete(tenantId, id);
         return ResponseEntity.noContent().build();
     }
-
     @GetMapping
     @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)")
     public PagedResult<ProductResp> list(@PathVariable Long tenantId,

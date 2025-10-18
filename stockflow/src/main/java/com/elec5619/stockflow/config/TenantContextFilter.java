@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class TenantContextFilter extends OncePerRequestFilter {
 
-    private static final Pattern P = Pattern.compile("^/tenants/(\\d+)(/.*)?$");
+    private static final Pattern P = Pattern.compile("^/(?:api/)?tenants/(\\d+)(?:/.*)?$");
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
