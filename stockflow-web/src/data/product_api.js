@@ -3,9 +3,9 @@ import { http } from "./server_tools";
 const OP_MAP = {
   contains: "like",
   equals: "eq",
-   "!=": "ne",
-   isAnyOf: "in",    
-  startsWith: "like", 
+  "!=": "ne",
+  isAnyOf: "in",
+  startsWith: "like",
   endsWith: "like",
   "=": "eq",
   is: "eq",
@@ -28,9 +28,7 @@ function toSearchReq({ paginationModel, filterModel, sortModel }) {
       const field = it.field;
       const uiOp = it.operator;
       const value = it.value;
-
       if (!field || value === undefined || value === null || value === "") continue;
-
       const op = OP_MAP[uiOp] || uiOp;
       items.push({ field, operator: op, value });
     }
@@ -54,18 +52,25 @@ function toSearchReq({ paginationModel, filterModel, sortModel }) {
   };
 }
 
+function sessionTenantId() {
+  try {
+    const raw = sessionStorage.getItem('stockflow_tenant_id');
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 11;
+  } catch {
+    return 11;
+  }
+}
+
 export async function searchMany(tenantId, { paginationModel, filterModel, sortModel }) {
   const body = toSearchReq({ paginationModel, filterModel, sortModel });
-
-  console.log('[searchMany] req →', { tenantId, body });
   const data = await http(
     `/tenants/${encodeURIComponent(String(tenantId))}/products/search`,
     { method: 'POST', body }
   );
-  console.log('[searchMany] res ←', data);
   return {
     rows: data?.items ?? [],
-    rowCount: (data?.itemCount ?? data?.total ?? 0), 
+    rowCount: (data?.itemCount ?? data?.total ?? 0),
   };
 }
 
@@ -104,4 +109,35 @@ export function validate(product) {
     issues.push({ message: "Price must be positive", path: ["price"] });
   }
   return { issues };
+}
+
+async function searchOneByNameExact(name, tenantId) {
+  const body = {
+    paginationModel: { page: 0, pageSize: 1 },
+    filterModel: { items: [{ field: 'name', operator: 'eq', value: String(name).trim() }], quickFilterValues: [] },
+    sortModel: [],
+  };
+  const data = await http(`/tenants/${encodeURIComponent(String(tenantId))}/products/search`, {
+    method: 'POST',
+    body,
+  });
+  const items = data?.items ?? data?.content ?? [];
+  return Array.isArray(items) && items.length ? items[0] : null;
+}
+
+export async function resolveProduct({ id, name }, tenantId) {
+  const tid = Number.isFinite(Number(tenantId)) ? Number(tenantId) : sessionTenantId();
+  const nid = Number(id);
+  if (Number.isInteger(nid) && nid > 0) {
+    try {
+      const p = await getOne(tid, nid);
+      if (p?.id) return { id: p.id, name: p.name, price: p.price };
+    } catch {}
+  }
+  const nm = String(name ?? '').trim();
+  if (nm) {
+    const p = await searchOneByNameExact(nm, tid);
+    if (p?.id) return { id: p.id, name: p.name, price: p.price };
+  }
+  return null;
 }

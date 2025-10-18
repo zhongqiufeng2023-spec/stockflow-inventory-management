@@ -64,7 +64,6 @@ function InventoryForm(props) {
     >
       <FormGroup>
         <Grid container spacing={2} sx={{ mb: 2, width: '100%' }}>
-
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <TextField
               type="number"
@@ -172,4 +171,3 @@ InventoryForm.propTypes = {
 };
 
 export default InventoryForm;
-

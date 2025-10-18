@@ -10,10 +10,50 @@ import {
   getOne as getInventoryRow,
   updateOne as updateInventoryRow,
   validate as validateInventory,
-} from '../data/inventory_server';
+} from '../data/inventory_api';
 
 import InventoryForm from './InventoryForm';
 import PageContainer from './PageContainer';
+
+function normalize(row) {
+  const read = (obj, ...keys) => {
+    for (const k of keys) {
+      if (obj?.[k] !== undefined && obj?.[k] !== null) return obj[k];
+    }
+    return undefined;
+  };
+
+  const product_id = read(row, 'product_id', 'productId', 'product?.id') ?? (row?.product?.id ?? null);
+  const product_name = read(row, 'product_name', 'productName') ?? (row?.product?.name ?? '');
+  const reorder_point = read(row, 'reorder_point', 'reorderPoint', 'reorder_point_amount') ?? 0;
+  const safety_level = read(row, 'safety_level', 'safetyLevel', 'safety_stock') ?? 0;
+
+  const stock_amount =
+    read(
+      row,
+      'stock_amount',
+      'stockAmount',
+      'stock_on_hand',
+      'stockOnHand',
+      'stock',
+      'quantity',
+      'onHand'
+    ) ?? 0;
+
+  const created_at = read(row, 'created_at', 'createdAt') ?? null;
+  const updated_at = read(row, 'updated_at', 'updatedAt') ?? null;
+
+  return {
+    id: row?.id ?? null,
+    product_id,
+    product_name,
+    reorder_point,
+    safety_level,
+    stock_amount,
+    created_at,
+    updated_at,
+  };
+}
 
 function InventoryEditForm({ initialValues, onSubmit }) {
   const navigate = useNavigate();
@@ -39,7 +79,6 @@ function InventoryEditForm({ initialValues, onSubmit }) {
     (name, value) => {
       const newValues = { ...formState.values, [name]: value };
       setFormValues(newValues);
-
       const { issues } = validateInventory(newValues);
       setFormErrors({
         ...formState.errors,
@@ -57,11 +96,10 @@ function InventoryEditForm({ initialValues, onSubmit }) {
   const handleFormSubmit = React.useCallback(async () => {
     const { issues } = validateInventory(formState.values);
     if (issues?.length) {
-      setFormErrors(Object.fromEntries(issues.map(i => [i.path?.[0], i.message])));
+      setFormErrors(Object.fromEntries(issues.map((i) => [i.path?.[0], i.message])));
       return;
     }
     setFormErrors({});
-
     try {
       await onSubmit(formState.values);
       notifications.show('Inventory row edited successfully.', {
@@ -92,20 +130,25 @@ function InventoryEditForm({ initialValues, onSubmit }) {
 
 InventoryEditForm.propTypes = {
   initialValues: PropTypes.shape({
-    id: PropTypes.number.isRequired,
-    product_id: PropTypes.number.isRequired,
+    id: PropTypes.number,
+    product_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     product_name: PropTypes.string,
-    reorder_point: PropTypes.number,
-    safety_level: PropTypes.number,
-    stock_amount: PropTypes.number,
-    created_at: PropTypes.string,
-    updated_at: PropTypes.string,
+    reorder_point: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    safety_level: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    stock_amount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    created_at: PropTypes.any,
+    updated_at: PropTypes.any,
   }).isRequired,
   onSubmit: PropTypes.func.isRequired,
 };
 
 export default function InventoryEdit() {
   const { id } = useParams();
+
+  const tenantId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_tenant_id');
+    return Number(v ?? '1');
+  }, []);
 
   const [row, setRow] = React.useState(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -115,22 +158,29 @@ export default function InventoryEdit() {
     setError(null);
     setIsLoading(true);
     try {
-      const data = await getInventoryRow(Number(id));
-      setRow(data);
+      const data = await getInventoryRow(tenantId, Number(id));
+      setRow(normalize(data));
     } catch (err) {
       setError(err);
     }
     setIsLoading(false);
-  }, [id]);
+  }, [tenantId, id]);
 
   React.useEffect(() => { loadData(); }, [loadData]);
 
   const handleSubmit = React.useCallback(
     async (values) => {
-      const updated = await updateInventoryRow(Number(id), values);
-      setRow(updated);
+      const payload = {
+        product_id: values.product_id,
+        product_name: values.product_name,
+        reorder_point: values.reorder_point,
+        safety_level: values.safety_level,
+        stock_amount: values.stock_amount,
+      };
+      const updated = await updateInventoryRow(tenantId, Number(values.product_id), payload);
+      setRow(normalize(updated));
     },
-    [id]
+    [tenantId]
   );
 
   const content = React.useMemo(() => {
@@ -166,6 +216,3 @@ export default function InventoryEdit() {
     </PageContainer>
   );
 }
-
-
-

@@ -4,7 +4,9 @@ import com.elec5619.stockflow.dto.PagedResult;
 import com.elec5619.stockflow.dto.ProductReq;
 import com.elec5619.stockflow.dto.ProductResp;
 import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.entity.Inventory;
 import com.elec5619.stockflow.entity.Product;
+import com.elec5619.stockflow.repository.InventoryRepository;
 import com.elec5619.stockflow.repository.ProductRepository;
 import com.elec5619.stockflow.service.ProductService;
 import com.elec5619.stockflow.tool.TenantContext;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.criteria.Predicate;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +30,7 @@ import java.util.Set;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepo;
+    private final InventoryRepository inventoryRepo;
 
     private static ProductResp toResp(Product p) {
         return new ProductResp(p.getId(), p.getName(), p.getCategory(),
@@ -42,7 +46,6 @@ public class ProductServiceImpl implements ProductService {
                 .replaceAll("\\s+", " ");
     }
 
-
     @Override
     @Transactional
     public ProductResp create(Long tenantId, ProductReq req) {
@@ -54,6 +57,16 @@ public class ProductServiceImpl implements ProductService {
             p.setSupplier(req.supplier().trim());
             p.setPrice(req.price());
             p = productRepo.save(p);
+
+            Long productId = p.getId();
+            if (inventoryRepo.findByProductId(productId).isEmpty()) {
+                Inventory inv = new Inventory();
+                inv.setProduct(p);
+                inv.setReorderPoint(0);
+                inv.setSafetyLevel(0);
+                inv.setStockAmount(0);
+                inventoryRepo.save(inv);
+            }
             return toResp(p);
         } finally {
             TenantContext.clear();
@@ -227,8 +240,8 @@ public class ProductServiceImpl implements ProductService {
                             };
                             break;
                         case "ne":
-                              cond = (root, query, cb) -> cb.notEqual(root.get(field), cast(field, val));
-                              break;
+                            cond = (root, query, cb) -> cb.notEqual(root.get(field), cast(field, val));
+                            break;
                         case "in":
                             cond = (root, query, cb) -> {
                                 List<?> list = (val instanceof List<?> l) ? l : List.of(val);
@@ -257,7 +270,6 @@ public class ProductServiceImpl implements ProductService {
                 };
                 spec = spec.and(quick);
             }
-
 
             Page<Product> p = productRepo.findAll(spec, pageable);
             return new PagedResult<>(p.map(ProductServiceImpl::toResp).toList(), p.getTotalElements());
