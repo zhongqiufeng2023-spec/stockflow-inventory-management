@@ -6,6 +6,7 @@ import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { sendDashboardDate } from '../data/dashboard_server';
 import {
   useParsedFormat,
   usePickerContext,
@@ -38,20 +39,43 @@ function ButtonField(props) {
 }
 
 export default function CustomDatePicker() {
-  const [value, setValue] = React.useState(dayjs('2023-04-17'));
+  const [value, setValue] = React.useState(dayjs());
+  const lastSentRef = React.useRef('');
+
+  const pushIfMember = React.useCallback(async (d) => {
+    try {
+      // Assume authenticated; backend enforces MEMBER+ with @PreAuthorize
+      const yr = d.year();
+      const mo = d.month() + 1; // dayjs month is 0-based
+      const key = `${yr}-${mo}`;
+      if (key === lastSentRef.current) return;
+      await sendDashboardDate({ year: yr, month: mo });
+      window.dispatchEvent(new CustomEvent('dashboard:month-change', { detail: { year: yr, month: mo } }));
+      lastSentRef.current = key;
+    } catch (e) {
+      // Silently ignore unauthorized/forbidden to avoid UX interruptions
+    }
+  }, []);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DatePicker
         value={value}
-        label={value == null ? null : value.format('MMM DD, YYYY')}
-        onChange={(newValue) => setValue(newValue)}
+        label={value == null ? null : value.format('YYYY-MM')}
+        onChange={(newValue) => {
+          setValue(newValue);
+          if (newValue && dayjs.isDayjs(newValue)) {
+            void pushIfMember(newValue);
+          }
+        }}
         slots={{ field: ButtonField }}
         slotProps={{
           nextIconButton: { size: 'small' },
           previousIconButton: { size: 'small' },
         }}
-        views={['day', 'month', 'year']}
+        views={['year', 'month']}
+        openTo="month"
+        format="YYYY-MM"
       />
     </LocalizationProvider>
   );

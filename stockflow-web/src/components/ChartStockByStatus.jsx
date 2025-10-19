@@ -9,28 +9,30 @@ import CardContent from '@mui/material/CardContent';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import LinearProgress, { linearProgressClasses } from '@mui/material/LinearProgress';
+import { fetchStockStatus } from '../data/dashboard_server';
 
 
-const data = [
-  { label: 'Adequate', value: 50000 },
-  { label: 'Normal', value: 35000 },
-  { label: 'Shortage', value: 15000 },
+// Default data - will be replaced by real data
+const defaultData = [
+  { label: 'Adequate', value: 0 },
+  { label: 'Normal', value: 0 },
+  { label: 'Shortage', value: 0 },
 ];
 
-const status = [
+const defaultStatus = [
   {
     name: 'Adequate',
-    value: 50,
+    value: 0,
     color: 'hsl(146 45% 38%)'
   },
   {
     name: 'Normal',
-    value: 35,
+    value: 0,
     color: 'hsl(38 90% 52%)'
   },
   {
     name: 'Shortage',
-    value: 15,
+    value: 0,
     color: 'hsl(4 70% 48%)'
   }
 ];
@@ -102,6 +104,78 @@ const colors = [
 ];
 
 export default function ChartStockByStatus() {
+  const [data, setData] = React.useState(defaultData);
+  const [status, setStatus] = React.useState(defaultStatus);
+  const [total, setTotal] = React.useState(0);
+
+  const fetchData = React.useCallback(async () => {
+    const tenantId = sessionStorage.getItem('stockflow_tenant_id');
+    if (!tenantId) {
+      setData(defaultData);
+      setStatus(defaultStatus);
+      setTotal(0);
+      return;
+    }
+    
+    try {
+      const resp = await fetchStockStatus();
+      console.log('[ChartStockByStatus] Received response:', resp);
+      
+      const statusCounts = resp?.statusCounts || {};
+      const totalCount = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
+      
+      // Update pie chart data
+      const pieData = [
+        { label: 'Adequate', value: statusCounts.adequate || 0 },
+        { label: 'Normal', value: statusCounts.normal || 0 },
+        { label: 'Shortage', value: statusCounts.shortage || 0 },
+      ];
+      setData(pieData);
+      
+      // Update status bars
+      const statusData = [
+        {
+          name: 'Adequate',
+          value: totalCount > 0 ? Math.round(((statusCounts.adequate || 0) / totalCount) * 100) : 0,
+          color: 'hsl(146 45% 38%)'
+        },
+        {
+          name: 'Normal',
+          value: totalCount > 0 ? Math.round(((statusCounts.normal || 0) / totalCount) * 100) : 0,
+          color: 'hsl(38 90% 52%)'
+        },
+        {
+          name: 'Shortage',
+          value: totalCount > 0 ? Math.round(((statusCounts.shortage || 0) / totalCount) * 100) : 0,
+          color: 'hsl(4 70% 48%)'
+        }
+      ];
+      setStatus(statusData);
+      setTotal(totalCount);
+    } catch (error) {
+      console.error('Failed to fetch stock status:', error);
+      setData(defaultData);
+      setStatus(defaultStatus);
+      setTotal(0);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  React.useEffect(() => {
+    const onAuthChange = () => {
+      fetchData();
+    };
+    window.addEventListener('tenant:change', onAuthChange);
+    window.addEventListener('auth:change', onAuthChange);
+    return () => {
+      window.removeEventListener('tenant:change', onAuthChange);
+      window.removeEventListener('auth:change', onAuthChange);
+    };
+  }, [fetchData]);
+
   return (
     <Card
       variant="outlined"
@@ -133,7 +207,7 @@ export default function ChartStockByStatus() {
             width={260}
             hideLegend
           >
-            <PieCenterLabel primaryText="98.5K" secondaryText="Total" />
+            <PieCenterLabel primaryText={total.toString()} secondaryText="Total" />
           </PieChart>
         </Box>
         {status.map((statusItem, index) => (
@@ -142,7 +216,6 @@ export default function ChartStockByStatus() {
             direction="row"
             sx={{ alignItems: 'center', gap: 2, pb: 2 }}
           >
-            { }
             <Stack sx={{ gap: 1, flexGrow: 1 }}>
               <Stack
                 direction="row"
@@ -161,7 +234,7 @@ export default function ChartStockByStatus() {
               </Stack>
               <LinearProgress
                 variant="determinate"
-                aria-label="Number of users by country"
+                aria-label="Stock status distribution"
                 value={statusItem.value}
                 sx={{
                   [`& .${linearProgressClasses.bar}`]: {

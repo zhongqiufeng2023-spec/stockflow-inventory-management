@@ -1,0 +1,846 @@
+SET search_path TO "tenant_1";
+
+
+INSERT INTO product (name, category, supplier, price, version) VALUES ('Widget A','Gadgets','Supplier X',19.99,0) ON CONFLICT DO NOTHING;
+INSERT INTO product (name, category, supplier, price, version) VALUES ('Widget B','Gadgets','Supplier Y',29.50,0) ON CONFLICT DO NOTHING;
+INSERT INTO product (name, category, supplier, price, version) VALUES ('Gizmo C','Components','Supplier X',9.75,0) ON CONFLICT DO NOTHING;
+
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id,10,20,150,0, now(), now() FROM product WHERE name='Widget A' ON CONFLICT (product_id) DO NOTHING;
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id,5,10,80,0, now(), now() FROM product WHERE name='Widget B' ON CONFLICT (product_id) DO NOTHING;
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id,30,50,500,0, now(), now() FROM product WHERE name='Gizmo C' ON CONFLICT (product_id) DO NOTHING;
+
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('IN_PROGRESS','SEED ORDER D05', date_trunc('month', now()) + interval '4 days', date_trunc('month', now()) + interval '4 days', 0);
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('IN_PROGRESS','SEED ORDER D10', date_trunc('month', now()) + interval '9 days', date_trunc('month', now()) + interval '9 days', 0);
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED','SEED ORDER D15', date_trunc('month', now()) + interval '14 days', date_trunc('month', now()) + interval '14 days', 0);
+
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0 FROM sales_order so, product p WHERE so.address='SEED ORDER D05' AND p.name='Widget A';
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0 FROM sales_order so, product p WHERE so.address='SEED ORDER D05' AND p.name='Gizmo C';
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 5, p.price, 0 FROM sales_order so, product p WHERE so.address='SEED ORDER D10' AND p.name='Widget B';
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0 FROM sales_order so, product p WHERE so.address='SEED ORDER D15' AND p.name='Gizmo C';
+
+
+INSERT INTO product (name, category, supplier, price, version)
+VALUES 
+    ('Fresh Apples', 'Market', 'Green Valley Farms', 3.50, 0),
+    ('Organic Bananas', 'Market', 'Tropical Harvest', 2.80, 0),
+    ('Premium Coffee Beans', 'Market', 'Mountain Coffee Co', 18.00, 0),
+    ('Artisan Bread', 'Market', 'Bakery Corner', 4.25, 0),
+    ('Fresh Milk', 'Market', 'Dairy Fresh', 2.10, 0),
+    ('Free Range Eggs', 'Market', 'Farm Fresh Eggs', 5.50, 0),
+    ('Organic Spinach', 'Market', 'Green Leaf Farms', 3.75, 0),
+    ('Honey', 'Market', 'Sweet Valley Apiary', 8.90, 0),
+    ('Olive Oil', 'Market', 'Mediterranean Imports', 12.50, 0),
+    ('Sea Salt', 'Market', 'Ocean Salt Co', 6.25, 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 20, 40, 25, 0, now(), now() FROM product WHERE name='Fresh Apples'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 15, 30, 75, 0, now(), now() FROM product WHERE name='Organic Bananas'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 10, 20, 45, 0, now(), now() FROM product WHERE name='Premium Coffee Beans'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 25, 50, 120, 0, now(), now() FROM product WHERE name='Artisan Bread'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 30, 60, 250, 0, now(), now() FROM product WHERE name='Fresh Milk'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 12, 25, 35, 0, now(), now() FROM product WHERE name='Free Range Eggs'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 18, 35, 85, 0, now(), now() FROM product WHERE name='Organic Spinach'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 8, 15, 30, 0, now(), now() FROM product WHERE name='Honey'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 15, 30, 180, 0, now(), now() FROM product WHERE name='Olive Oil'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 20, 40, 220, 0, now(), now() FROM product WHERE name='Sea Salt'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Market Customer A', '2024-08-10 09:30:00', '2024-08-10 09:30:00', 0),
+    ('COMPLETED', 'Market Customer B', '2024-08-18 14:15:00', '2024-08-18 14:15:00', 0),
+    ('COMPLETED', 'Market Customer C', '2024-08-25 11:45:00', '2024-08-25 11:45:00', 0);
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Market Customer D', '2024-09-02 08:20:00', '2024-09-02 08:20:00', 0),
+    ('COMPLETED', 'Market Customer E', '2024-09-09 16:30:00', '2024-09-09 16:30:00', 0),
+    ('COMPLETED', 'Market Customer F', '2024-09-16 12:10:00', '2024-09-16 12:10:00', 0),
+    ('COMPLETED', 'Market Customer G', '2024-09-23 15:45:00', '2024-09-23 15:45:00', 0),
+    ('COMPLETED', 'Market Customer H', '2024-09-30 10:25:00', '2024-09-30 10:25:00', 0);
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Market Customer I', '2024-10-05 13:20:00', '2024-10-05 13:20:00', 0),
+    ('COMPLETED', 'Market Customer J', '2024-10-12 09:15:00', '2024-10-12 09:15:00', 0),
+    ('COMPLETED', 'Market Customer K', '2024-10-19 17:30:00', '2024-10-19 17:30:00', 0),
+    ('COMPLETED', 'Market Customer L', '2024-10-26 11:40:00', '2024-10-26 11:40:00', 0);
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Market Customer M', '2024-11-03 14:50:00', '2024-11-03 14:50:00', 0),
+    ('COMPLETED', 'Market Customer N', '2024-11-10 10:35:00', '2024-11-10 10:35:00', 0),
+    ('COMPLETED', 'Market Customer O', '2024-11-17 16:20:00', '2024-11-17 16:20:00', 0),
+    ('COMPLETED', 'Market Customer P', '2024-11-24 12:15:00', '2024-11-24 12:15:00', 0);
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Market Customer Q', '2024-12-01 08:45:00', '2024-12-01 08:45:00', 0),
+    ('COMPLETED', 'Market Customer R', '2024-12-08 15:30:00', '2024-12-08 15:30:00', 0),
+    ('COMPLETED', 'Market Customer S', '2024-12-15 11:20:00', '2024-12-15 11:20:00', 0),
+    ('COMPLETED', 'Market Customer T', '2024-12-22 13:55:00', '2024-12-22 13:55:00', 0),
+    ('COMPLETED', 'Market Customer U', '2024-12-29 09:10:00', '2024-12-29 09:10:00', 0);
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Market Customer V', '2025-01-03 12:30:00', '2025-01-03 12:30:00', 0),
+    ('COMPLETED', 'Market Customer W', '2025-01-10 16:45:00', '2025-01-10 16:45:00', 0),
+    ('COMPLETED', 'Market Customer X', '2025-01-17 10:15:00', '2025-01-17 10:15:00', 0),
+    ('COMPLETED', 'Market Customer Y', '2025-01-24 14:20:00', '2025-01-24 14:20:00', 0),
+    ('COMPLETED', 'Market Customer Z', '2025-01-31 11:35:00', '2025-01-31 11:35:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 5, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-08-01' AND so.created_at < '2024-09-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Apples'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-08-01' AND so.created_at < '2024-09-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Organic Bananas'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-08-01' AND so.created_at < '2024-09-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Premium Coffee Beans'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Apples'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Artisan Bread'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Milk'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Free Range Eggs'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 6, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Organic Bananas'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Premium Coffee Beans'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Organic Spinach'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Honey'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Apples'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Artisan Bread'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Olive Oil'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Sea Salt'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 5, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Milk'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Free Range Eggs'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Organic Spinach'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Honey'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Olive Oil'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Apples'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Organic Bananas'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Premium Coffee Beans'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Artisan Bread'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Fresh Milk'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Free Range Eggs'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Organic Spinach'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Honey'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Olive Oil'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND so.address LIKE 'Market Customer%'
+  AND p.name = 'Sea Salt'
+ORDER BY so.created_at;
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 1', '2025-01-02 10:30:00', '2025-01-02 10:30:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-02 10:30:00' AND p.name = 'Fresh Apples';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 2', '2025-01-04 14:15:00', '2025-01-04 14:15:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-04 14:15:00' AND p.name = 'Organic Bananas';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 3', '2025-01-06 09:45:00', '2025-01-06 09:45:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-06 09:45:00' AND p.name = 'Premium Coffee Beans';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 4', '2025-01-08 16:20:00', '2025-01-08 16:20:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-08 16:20:00' AND p.name = 'Artisan Bread';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 5', '2025-01-11 11:10:00', '2025-01-11 11:10:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-11 11:10:00' AND p.name = 'Fresh Milk';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 6', '2025-01-13 13:25:00', '2025-01-13 13:25:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-13 13:25:00' AND p.name = 'Free Range Eggs';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 7', '2025-01-16 15:40:00', '2025-01-16 15:40:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-16 15:40:00' AND p.name = 'Organic Spinach';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 8', '2025-01-19 08:55:00', '2025-01-19 08:55:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-19 08:55:00' AND p.name = 'Honey';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 9', '2025-01-21 12:30:00', '2025-01-21 12:30:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-21 12:30:00' AND p.name = 'Olive Oil';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 10', '2025-01-23 17:15:00', '2025-01-23 17:15:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-23 17:15:00' AND p.name = 'Sea Salt';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 11', '2025-01-26 10:45:00', '2025-01-26 10:45:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-26 10:45:00' AND p.name = 'Fresh Apples';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Daily Market Customer 12', '2025-01-29 14:20:00', '2025-01-29 14:20:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-29 14:20:00' AND p.name = 'Organic Bananas';
+
+SELECT 
+    p.category,
+    COUNT(*) as product_count,
+    SUM(i.stock_amount) as total_stock,
+    AVG(i.stock_amount) as avg_stock
+FROM product p
+JOIN inventory i ON i.product_id = p.id
+WHERE p.category = 'Market'
+GROUP BY p.category;
+
+SELECT 
+    to_char(so.created_at, 'YYYY-MM') as month,
+    p.category,
+    COUNT(*) as order_count,
+    SUM(oi.quantity) as total_quantity,
+    SUM(oi.quantity * oi.unit_price) as total_value
+FROM sales_order so
+JOIN order_item oi ON oi.order_id = so.id
+JOIN product p ON p.id = oi.product_id
+WHERE p.category = 'Market'
+  AND so.created_at >= '2024-08-01'
+GROUP BY to_char(so.created_at, 'YYYY-MM'), p.category
+ORDER BY month;
+
+
+
+INSERT INTO product (name, category, supplier, price, version)
+VALUES 
+    ('Premium Widget', 'Gadgets', 'Premium Supplier', 25.00, 0),
+    ('Basic Component', 'Components', 'Basic Supplier', 8.50, 0),
+    ('Advanced Tool', 'Tools', 'Tech Supplier', 45.00, 0),
+    ('Standard Part', 'Components', 'Standard Supplier', 12.00, 0),
+    ('Deluxe Item', 'Gadgets', 'Deluxe Supplier', 35.00, 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 15, 30, 200, 0, now(), now() FROM product WHERE name='Premium Widget'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 8, 15, 120, 0, now(), now() FROM product WHERE name='Basic Component'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 5, 10, 80, 0, now(), now() FROM product WHERE name='Advanced Tool'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 12, 25, 150, 0, now(), now() FROM product WHERE name='Standard Part'
+ON CONFLICT (product_id) DO NOTHING;
+
+INSERT INTO inventory (product_id, reorder_point, safety_level, stock_amount, version, created_at, updated_at)
+SELECT id, 6, 12, 90, 0, now(), now() FROM product WHERE name='Deluxe Item'
+ON CONFLICT (product_id) DO NOTHING;
+
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Customer A Address', '2024-08-15 10:30:00', '2024-08-15 10:30:00', 0),
+    ('COMPLETED', 'Customer B Address', '2024-08-22 14:20:00', '2024-08-22 14:20:00', 0),
+    ('COMPLETED', 'Customer C Address', '2024-08-28 09:15:00', '2024-08-28 09:15:00', 0);
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Customer D Address', '2024-09-05 11:45:00', '2024-09-05 11:45:00', 0),
+    ('COMPLETED', 'Customer E Address', '2024-09-12 16:30:00', '2024-09-12 16:30:00', 0),
+    ('COMPLETED', 'Customer F Address', '2024-09-18 13:20:00', '2024-09-18 13:20:00', 0),
+    ('COMPLETED', 'Customer G Address', '2024-09-25 08:10:00', '2024-09-25 08:10:00', 0);
+
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Customer H Address', '2024-10-03 12:00:00', '2024-10-03 12:00:00', 0),
+    ('COMPLETED', 'Customer I Address', '2024-10-10 15:30:00', '2024-10-10 15:30:00', 0),
+    ('COMPLETED', 'Customer J Address', '2024-10-17 10:45:00', '2024-10-17 10:45:00', 0),
+    ('COMPLETED', 'Customer K Address', '2024-10-24 14:15:00', '2024-10-24 14:15:00', 0),
+    ('COMPLETED', 'Customer L Address', '2024-10-31 09:30:00', '2024-10-31 09:30:00', 0);
+
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Customer M Address', '2024-11-07 11:20:00', '2024-11-07 11:20:00', 0),
+    ('COMPLETED', 'Customer N Address', '2024-11-14 16:45:00', '2024-11-14 16:45:00', 0),
+    ('COMPLETED', 'Customer O Address', '2024-11-21 13:10:00', '2024-11-21 13:10:00', 0),
+    ('COMPLETED', 'Customer P Address', '2024-11-28 08:30:00', '2024-11-28 08:30:00', 0);
+
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Customer Q Address', '2024-12-05 10:15:00', '2024-12-05 10:15:00', 0),
+    ('COMPLETED', 'Customer R Address', '2024-12-12 14:40:00', '2024-12-12 14:40:00', 0),
+    ('COMPLETED', 'Customer S Address', '2024-12-19 12:25:00', '2024-12-19 12:25:00', 0),
+    ('COMPLETED', 'Customer T Address', '2024-12-26 09:50:00', '2024-12-26 09:50:00', 0);
+
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES 
+    ('COMPLETED', 'Customer U Address', '2025-01-02 11:30:00', '2025-01-02 11:30:00', 0),
+    ('COMPLETED', 'Customer V Address', '2025-01-08 15:20:00', '2025-01-08 15:20:00', 0),
+    ('COMPLETED', 'Customer W Address', '2025-01-15 13:45:00', '2025-01-15 13:45:00', 0),
+    ('COMPLETED', 'Customer X Address', '2025-01-22 10:10:00', '2025-01-22 10:10:00', 0),
+    ('COMPLETED', 'Customer Y Address', '2025-01-29 16:35:00', '2025-01-29 16:35:00', 0);
+
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-08-01' AND so.created_at < '2024-09-01'
+  AND p.name = 'Widget A'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-08-01' AND so.created_at < '2024-09-01'
+  AND p.name = 'Widget B'
+ORDER BY so.created_at;
+
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND p.name = 'Widget A'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND p.name = 'Premium Widget'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-09-01' AND so.created_at < '2024-10-01'
+  AND p.name = 'Basic Component'
+ORDER BY so.created_at;
+
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND p.name = 'Widget A'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND p.name = 'Widget B'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND p.name = 'Advanced Tool'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-10-01' AND so.created_at < '2024-11-01'
+  AND p.name = 'Standard Part'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 5, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND p.name = 'Widget A'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND p.name = 'Premium Widget'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND p.name = 'Basic Component'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-11-01' AND so.created_at < '2024-12-01'
+  AND p.name = 'Deluxe Item'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND p.name = 'Widget A'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND p.name = 'Widget B'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND p.name = 'Premium Widget'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND p.name = 'Advanced Tool'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2024-12-01' AND so.created_at < '2025-01-01'
+  AND p.name = 'Standard Part'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Widget A'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Widget B'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Premium Widget'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Basic Component'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Advanced Tool'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Standard Part'
+ORDER BY so.created_at;
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at >= '2025-01-01' AND so.created_at < '2025-02-01'
+  AND p.name = 'Deluxe Item'
+ORDER BY so.created_at;
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'New Year Customer', '2025-01-01 12:00:00', '2025-01-01 12:00:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-01 12:00:00' AND p.name = 'Widget A';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Early Jan Customer', '2025-01-03 14:30:00', '2025-01-03 14:30:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-03 14:30:00' AND p.name = 'Widget B';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Mid Jan Customer', '2025-01-05 09:15:00', '2025-01-05 09:15:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-05 09:15:00' AND p.name = 'Premium Widget';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Late Jan Customer', '2025-01-07 16:45:00', '2025-01-07 16:45:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-07 16:45:00' AND p.name = 'Basic Component';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Mid Jan Customer 2', '2025-01-10 11:20:00', '2025-01-10 11:20:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-10 11:20:00' AND p.name = 'Advanced Tool';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Mid Jan Customer 3', '2025-01-12 13:30:00', '2025-01-12 13:30:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-12 13:30:00' AND p.name = 'Standard Part';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Mid Jan Customer 4', '2025-01-15 10:00:00', '2025-01-15 10:00:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-15 10:00:00' AND p.name = 'Deluxe Item';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Late Jan Customer 2', '2025-01-18 15:15:00', '2025-01-18 15:15:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 4, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-18 15:15:00' AND p.name = 'Widget A';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'Late Jan Customer 3', '2025-01-20 08:30:00', '2025-01-20 08:30:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-20 08:30:00' AND p.name = 'Premium Widget';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'End Jan Customer', '2025-01-25 12:45:00', '2025-01-25 12:45:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 3, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-25 12:45:00' AND p.name = 'Widget B';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'End Jan Customer 2', '2025-01-28 14:20:00', '2025-01-28 14:20:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 2, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-28 14:20:00' AND p.name = 'Basic Component';
+
+INSERT INTO sales_order (status, address, created_at, updated_at, version)
+VALUES ('COMPLETED', 'End Jan Customer 3', '2025-01-30 16:00:00', '2025-01-30 16:00:00', 0);
+
+INSERT INTO order_item (order_id, product_id, quantity, unit_price, version)
+SELECT so.id, p.id, 1, p.price, 0
+FROM sales_order so, product p
+WHERE so.created_at = '2025-01-30 16:00:00' AND p.name = 'Advanced Tool';
+
+
