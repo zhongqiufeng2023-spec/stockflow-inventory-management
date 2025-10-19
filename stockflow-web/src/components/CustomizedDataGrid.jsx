@@ -2,7 +2,7 @@ import * as React from 'react';
 import { DataGrid } from '@mui/x-data-grid';
 import Chip from '@mui/material/Chip';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
-import { fetchStockStatus } from '../data/dashboard_server';
+import { fetchStockStatus, sendDashboardDate } from '../data/dashboard_server';
 
 function getDaysInMonth(month, year) {
   const date = new Date(year, month, 0);
@@ -20,8 +20,14 @@ function getDaysInMonth(month, year) {
 }
 
 function renderSparklineCell(params) {
-  const data = getDaysInMonth(4, 2024);
-  const { value, colDef } = params;
+  const { value, colDef, row } = params;
+  
+  // 从row中获取月份信息，如果没有则使用当前月份
+  const currentDate = new Date();
+  const month = row?.month || currentDate.getMonth() + 1;
+  const year = row?.year || currentDate.getFullYear();
+  
+  const data = getDaysInMonth(month, year);
 
   if (!value || value.length === 0) {
     return null;
@@ -45,6 +51,7 @@ function renderSparklineCell(params) {
     </div>
   );
 }
+
 
 function renderStatus(status) {
   const colors = {
@@ -86,6 +93,19 @@ export const columns = [
     flex: 1,
     minWidth: 50,
   },
+  {
+    field: 'provider',
+    headerName: 'Provider',
+    flex: 1,
+    minWidth: 100,
+  },
+  {
+    field: 'orderDailySales',
+    headerName: 'Order Daily Sales',
+    flex: 1,
+    minWidth: 150,
+    renderCell: renderSparklineCell,
+  },
 ];
 
 // Default rows - will be replaced by real data
@@ -95,6 +115,10 @@ export const defaultRows = [];
 export default function CustomizedDataGrid() {
   const [rows, setRows] = React.useState(defaultRows);
   const [loading, setLoading] = React.useState(true);
+  const [currentMonth, setCurrentMonth] = React.useState({ 
+    year: new Date().getFullYear(), 
+    month: new Date().getMonth() + 1 
+  });
 
   const fetchData = React.useCallback(async () => {
     const tenantId = sessionStorage.getItem('stockflow_tenant_id');
@@ -116,6 +140,10 @@ export default function CustomizedDataGrid() {
         category: item.category,
         status: item.status,
         stockAmount: item.stockAmount,
+        provider: item.supplier || 'Unknown Provider',
+        orderDailySales: item.dailySales || [],
+        month: currentMonth.month,
+        year: currentMonth.year,
       }));
       
       setRows(gridRows);
@@ -125,10 +153,35 @@ export default function CustomizedDataGrid() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentMonth]);
 
   React.useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  React.useEffect(() => {
+    const onMonthChange = async (e) => {
+      const y = Number(e.detail?.year);
+      const m = Number(e.detail?.month);
+      if (!y || !m) return;
+      
+      console.log('[CustomizedDataGrid] Month changed to:', y, m);
+      
+      // 更新当前月份状态
+      setCurrentMonth({ year: y, month: m });
+      
+      try {
+        console.log('[CustomizedDataGrid] Sending dashboard date...');
+        await sendDashboardDate({ year: y, month: m });
+        console.log('[CustomizedDataGrid] Dashboard date sent, fetching data...');
+        fetchData();
+      } catch (error) {
+        console.error('Failed to send dashboard date:', error);
+        fetchData(); 
+      }
+    };
+    window.addEventListener('dashboard:month-change', onMonthChange);
+    return () => window.removeEventListener('dashboard:month-change', onMonthChange);
   }, [fetchData]);
 
   React.useEffect(() => {

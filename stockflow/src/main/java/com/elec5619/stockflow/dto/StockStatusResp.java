@@ -12,6 +12,8 @@ public record StockStatusResp(
             String productName,
             String category,
             Integer stockAmount,
-            String status
+            String status,
+            String supplier,
+            java.util.List<Integer> dailySales
     ) {}
 }

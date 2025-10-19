@@ -12,7 +12,7 @@ public interface OrderAggregationRepository extends Repository<com.elec5619.stoc
     @Query(value = """
         SELECT to_char(so.created_at, 'DD') AS day,
                p.category                     AS category,
-               SUM(oi.quantity)               AS qty
+               COUNT(DISTINCT so.id)          AS qty
         FROM sales_order so
         JOIN order_item oi ON oi.order_id = so.id
         JOIN product p ON p.id = oi.product_id
@@ -25,17 +25,17 @@ public interface OrderAggregationRepository extends Repository<com.elec5619.stoc
 
     @Query(value = """
         SELECT to_char(so.created_at, 'YYYY-MM') AS month,
-               p.category AS category,
+               'Total' AS category,
                SUM(oi.quantity * oi.unit_price) AS value
         FROM sales_order so
         JOIN order_item oi ON oi.order_id = so.id
-        JOIN product p ON p.id = oi.product_id
         WHERE so.created_at >= :start
           AND so.created_at <= :end
-        GROUP BY to_char(so.created_at, 'YYYY-MM'), p.category
+        GROUP BY to_char(so.created_at, 'YYYY-MM')
         ORDER BY to_char(so.created_at, 'YYYY-MM')
     """, nativeQuery = true)
     List<Object[]> sumMonthlyValueByCategory(@Param("start") Instant start, @Param("end") Instant end);
+
 }
 
 

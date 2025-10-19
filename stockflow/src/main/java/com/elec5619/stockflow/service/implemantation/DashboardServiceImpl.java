@@ -34,7 +34,9 @@ public class DashboardServiceImpl implements DashboardService {
 
         String yearMonth = String.format("%04d-%02d", year, month);
         log.info("[Dashboard] Month window computed: yearMonth={}, start={}, end={}", yearMonth, start, end);
-        return new MonthWindow(start, end, yearMonth);
+        
+        currentMonthWindow = new MonthWindow(start, end, yearMonth);
+        return currentMonthWindow;
     }
 
     @Override
@@ -122,9 +124,11 @@ public class DashboardServiceImpl implements DashboardService {
         return new OrderValueSeriesResp(months, series);
     }
 
+    private MonthWindow currentMonthWindow = null;
+
     @Override
     public StockStatusResp getStockStatus() {
-        log.info("[Dashboard] Querying stock status");
+        log.info("[Dashboard] Querying stock status, currentMonthWindow: {}", currentMonthWindow);
         
         // Get detailed stock items
         var stockItems = inventoryRepo.findStockStatus();
@@ -134,16 +138,55 @@ public class DashboardServiceImpl implements DashboardService {
         var statusCounts = inventoryRepo.countByStatus();
         log.info("[Dashboard] Found {} status groups", statusCounts.size());
         
+        // Get daily sales data for the current month if available
+        java.util.Map<Long, java.util.Map<String, Integer>> productDailySales = new java.util.HashMap<>();
+        if (currentMonthWindow != null) {
+            log.info("[Dashboard] Using month window: {} to {}", currentMonthWindow.start(), currentMonthWindow.end());
+            var dailySalesData = inventoryRepo.findDailySalesByProduct(currentMonthWindow.start(), currentMonthWindow.end());
+            log.info("[Dashboard] Found {} daily sales records for current month", dailySalesData.size());
+            
+            for (Object[] row : dailySalesData) {
+                Long productId = ((Number) row[0]).longValue();
+                String day = (String) row[1];
+                Integer quantity = ((Number) row[2]).intValue();
+                
+                productDailySales.computeIfAbsent(productId, k -> new java.util.HashMap<>())
+                               .put(day, quantity);
+            }
+        }
+        
         // Build items list
         java.util.List<StockStatusResp.StockStatusItem> items = new java.util.ArrayList<>();
         for (Object[] row : stockItems) {
-            Long id = ((Number) row[0]).longValue();
-            String productName = (String) row[1];
-            String category = (String) row[2];
-            Integer stockAmount = ((Number) row[3]).intValue();
-            String status = (String) row[4];
+            Long inventoryId = ((Number) row[0]).longValue();
+            Long productId = ((Number) row[1]).longValue();
+            String productName = (String) row[2];
+            String category = (String) row[3];
+            Integer stockAmount = ((Number) row[4]).intValue();
+            String supplier = (String) row[5];
+            Integer reorderPoint = ((Number) row[6]).intValue(); 
+            Integer safetyLevel = ((Number) row[7]).intValue(); 
+            String status = (String) row[8];
             
-            items.add(new StockStatusResp.StockStatusItem(id, productName, category, stockAmount, status));
+            // Generate daily sales array for the current month
+            java.util.List<Integer> dailySales = new java.util.ArrayList<>();
+            if (currentMonthWindow != null) {
+                java.time.YearMonth ym = java.time.YearMonth.parse(currentMonthWindow.yearMonth());
+                int daysInMonth = ym.lengthOfMonth();
+                
+                for (int i = 1; i <= daysInMonth; i++) {
+                    String dayStr = String.format("%02d", i);
+                    Integer sales = productDailySales.getOrDefault(productId, java.util.Map.of()).getOrDefault(dayStr, 0);
+                    dailySales.add(sales);
+                }
+            } else {
+                
+                for (int i = 0; i < 30; i++) {
+                    dailySales.add(0);
+                }
+            }
+            
+            items.add(new StockStatusResp.StockStatusItem(inventoryId, productName, category, stockAmount, status, supplier, dailySales));
         }
         
         // Build status counts map
