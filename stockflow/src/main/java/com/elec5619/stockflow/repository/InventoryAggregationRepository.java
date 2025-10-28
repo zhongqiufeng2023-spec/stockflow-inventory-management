@@ -3,7 +3,9 @@ package com.elec5619.stockflow.repository;
 import com.elec5619.stockflow.entity.Inventory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+
 import org.springframework.data.repository.query.Param;
+
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -13,6 +15,7 @@ public interface InventoryAggregationRepository extends JpaRepository<Inventory,
 
     @Query(value = """
         SELECT i.id,
+
                p.id as product_id,
                p.name as product_name,
                p.category,
@@ -23,6 +26,7 @@ public interface InventoryAggregationRepository extends JpaRepository<Inventory,
                CASE 
                    WHEN i.stock_amount < i.reorder_point THEN 'shortage'
                    WHEN i.stock_amount < i.safety_level THEN 'normal'
+
                    ELSE 'adequate'
                END as status
         FROM inventory i
@@ -33,20 +37,25 @@ public interface InventoryAggregationRepository extends JpaRepository<Inventory,
 
     @Query(value = """
         SELECT CASE 
+
                    WHEN i.stock_amount < i.reorder_point THEN 'shortage'
                    WHEN i.stock_amount < i.safety_level THEN 'normal'
+
                    ELSE 'adequate'
                END as status,
                COUNT(*) as count
         FROM inventory i
         GROUP BY CASE 
+
                    WHEN i.stock_amount < i.reorder_point THEN 'shortage'
                    WHEN i.stock_amount < i.safety_level THEN 'normal'
+
                    ELSE 'adequate'
                END
         ORDER BY status
     """, nativeQuery = true)
     List<Object[]> countByStatus();
+
 
     @Query(value = """
         SELECT oi.product_id,
@@ -62,4 +71,5 @@ public interface InventoryAggregationRepository extends JpaRepository<Inventory,
     """, nativeQuery = true)
     List<Object[]> findDailySalesByProduct(@Param("startDate") java.time.Instant startDate,
                                           @Param("endDate") java.time.Instant endDate);
+
 }

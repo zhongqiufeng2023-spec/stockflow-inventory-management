@@ -34,9 +34,11 @@ public class DashboardServiceImpl implements DashboardService {
 
         String yearMonth = String.format("%04d-%02d", year, month);
         log.info("[Dashboard] Month window computed: yearMonth={}, start={}, end={}", yearMonth, start, end);
+
         
         currentMonthWindow = new MonthWindow(start, end, yearMonth);
         return currentMonthWindow;
+
     }
 
     @Override
@@ -124,11 +126,13 @@ public class DashboardServiceImpl implements DashboardService {
         return new OrderValueSeriesResp(months, series);
     }
 
+
     private MonthWindow currentMonthWindow = null;
 
     @Override
     public StockStatusResp getStockStatus() {
         log.info("[Dashboard] Querying stock status, currentMonthWindow: {}", currentMonthWindow);
+
         
         // Get detailed stock items
         var stockItems = inventoryRepo.findStockStatus();
@@ -138,6 +142,7 @@ public class DashboardServiceImpl implements DashboardService {
         var statusCounts = inventoryRepo.countByStatus();
         log.info("[Dashboard] Found {} status groups", statusCounts.size());
         
+
         // Get daily sales data for the current month if available
         java.util.Map<Long, java.util.Map<String, Integer>> productDailySales = new java.util.HashMap<>();
         if (currentMonthWindow != null) {
@@ -187,6 +192,7 @@ public class DashboardServiceImpl implements DashboardService {
             }
             
             items.add(new StockStatusResp.StockStatusItem(inventoryId, productName, category, stockAmount, status, supplier, dailySales));
+
         }
         
         // Build status counts map

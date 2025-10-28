@@ -2,7 +2,9 @@ import * as React from 'react';
 import { DataGrid } from '@mui/x-data-grid';
 import Chip from '@mui/material/Chip';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
+
 import { fetchStockStatus, sendDashboardDate } from '../data/dashboard_server';
+
 
 function getDaysInMonth(month, year) {
   const date = new Date(year, month, 0);
@@ -58,6 +60,7 @@ function renderStatus(status) {
     adequate: 'success',
     normal: 'warning',
     shortage: 'error',
+
   };
 
   const labels = {
@@ -65,6 +68,7 @@ function renderStatus(status) {
     normal: 'Normal',
     shortage: 'Shortage',
   };
+
 
   return <Chip label={labels[status] || status} color={colors[status] || 'default'} size="small" />;
 }
@@ -93,6 +97,7 @@ export const columns = [
     flex: 1,
     minWidth: 50,
   },
+
   {
     field: 'provider',
     headerName: 'Provider',
@@ -106,6 +111,7 @@ export const columns = [
     minWidth: 150,
     renderCell: renderSparklineCell,
   },
+
 ];
 
 // Default rows - will be replaced by real data
@@ -115,10 +121,12 @@ export const defaultRows = [];
 export default function CustomizedDataGrid() {
   const [rows, setRows] = React.useState(defaultRows);
   const [loading, setLoading] = React.useState(true);
+
   const [currentMonth, setCurrentMonth] = React.useState({ 
     year: new Date().getFullYear(), 
     month: new Date().getMonth() + 1 
   });
+
 
   const fetchData = React.useCallback(async () => {
     const tenantId = sessionStorage.getItem('stockflow_tenant_id');
@@ -140,10 +148,12 @@ export default function CustomizedDataGrid() {
         category: item.category,
         status: item.status,
         stockAmount: item.stockAmount,
+
         provider: item.supplier || 'Unknown Provider',
         orderDailySales: item.dailySales || [],
         month: currentMonth.month,
         year: currentMonth.year,
+
       }));
       
       setRows(gridRows);
@@ -153,13 +163,16 @@ export default function CustomizedDataGrid() {
     } finally {
       setLoading(false);
     }
+
   }, [currentMonth]);
+
 
   React.useEffect(() => {
     fetchData();
   }, [fetchData]);
 
   React.useEffect(() => {
+
     const onMonthChange = async (e) => {
       const y = Number(e.detail?.year);
       const m = Number(e.detail?.month);
@@ -185,6 +198,7 @@ export default function CustomizedDataGrid() {
   }, [fetchData]);
 
   React.useEffect(() => {
+
     const onAuthChange = () => {
       fetchData();
     };
