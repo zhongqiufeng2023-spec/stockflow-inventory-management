@@ -12,6 +12,7 @@ import PageContainer from '../components/PageContainer';
 import * as api from '../data/stock_ledger_api';
 
 const INITIAL_PAGE_SIZE = 10;
+
 function pick(obj, ...paths) {
   for (const p of paths) {
     if (!p) continue;
@@ -39,8 +40,22 @@ function normalizeRow(raw, idx) {
   );
 
   const refOrderId = pick(raw, 'refOrderId', 'ref_order_id', 'orderId', 'order_id');
-  const operatorId = pick(raw, 'operatorId', 'operator_id', 'created_by_id', 'create_by_id');
-  const operatorName = pick(raw, 'operatorName', 'operator_name', 'created_by_name', 'create_by_name') ?? 'SYSTEM';
+  const operatorId = pick(
+    raw,
+    'userId', 'user_id',
+    'operatorUserId', 'operator_user_id',
+    'operatorId', 'operator_id',
+    'created_by_id', 'create_by_id'
+  );
+
+  const operatorName = pick(
+    raw,
+    'userName', 'user_name',
+    'operatorUserName', 'operator_user_name',
+    'operatorName', 'operator_name',
+    'created_by_name', 'create_by_name'
+  );
+
   const createdAt = pick(raw, 'createdAt', 'created_at');
   const quantityDelta = pick(raw, 'quantityDelta', 'quantity_delta');
 
@@ -49,8 +64,8 @@ function normalizeRow(raw, idx) {
     productId,
     productName,
     refOrderId,
-    operatorId,
-    operatorName,
+    operatorId,      
+    operatorName,    
     createdAt,
     quantityDelta,
   };
@@ -60,7 +75,6 @@ export default function LedgerPage() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-
   const tenantId = React.useMemo(() => {
     const v = sessionStorage.getItem('stockflow_tenant_id');
     return Number(v ?? '1');
@@ -69,6 +83,14 @@ export default function LedgerPage() {
     const n = sessionStorage.getItem('stockflow_tenant_name');
     return n && n.trim() ? n : `Tenant ${tenantId}`;
   }, [tenantId]);
+  const sessionUserId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_user_id');
+    return v != null && v !== '' ? Number(v) : null;
+  }, []);
+  const sessionUserName = React.useMemo(() => {
+    const n = sessionStorage.getItem('stockflow_user_name');
+    return n && n.trim() ? n : null;
+  }, []);
 
   const [paginationModel, setPaginationModel] = React.useState({
     page: searchParams.get('page') ? Number(searchParams.get('page')) : 0,
@@ -96,33 +118,33 @@ export default function LedgerPage() {
 
   const handlePaginationModelChange = React.useCallback(
     (model) => {
-    setPaginationModel(model);
-    searchParams.set('page', String(model.page));
-    searchParams.set('pageSize', String(model.pageSize));
-    syncSearch();
+      setPaginationModel(model);
+      searchParams.set('page', String(model.page));
+      searchParams.set('pageSize', String(model.pageSize));
+      syncSearch();
     },
     [searchParams, syncSearch],
   );
 
   const handleFilterModelChange = React.useCallback(
     (model) => {
-    setFilterModel(model);
-    if (model.items.length > 0 || (model.quickFilterValues && model.quickFilterValues.length > 0)) {
-      searchParams.set('filter', JSON.stringify(model));
-    } else {
-      searchParams.delete('filter');
-    }
-    syncSearch();
+      setFilterModel(model);
+      if (model.items.length > 0 || (model.quickFilterValues && model.quickFilterValues.length > 0)) {
+        searchParams.set('filter', JSON.stringify(model));
+      } else {
+        searchParams.delete('filter');
+      }
+      syncSearch();
     },
     [searchParams, syncSearch],
   );
 
   const handleSortModelChange = React.useCallback(
     (model) => {
-    setSortModel(model);
-    if (model.length > 0) searchParams.set('sort', JSON.stringify(model));
-    else searchParams.delete('sort');
-    syncSearch();
+      setSortModel(model);
+      if (model.length > 0) searchParams.set('sort', JSON.stringify(model));
+      else searchParams.delete('sort');
+      syncSearch();
     },
     [searchParams, syncSearch],
   );
@@ -167,14 +189,13 @@ export default function LedgerPage() {
     { field: 'productId', headerName: 'Product ID', minWidth: 100, type: 'number' },
     { field: 'productName', headerName: 'Product Name', minWidth: 220, flex: 1 },
     { field: 'refOrderId', headerName: 'Ref Order ID', minWidth: 150, type: 'number', renderCell: (p) => p.value ?? '-' },
-
     {
       field: 'operatorId',
       headerName: 'Operator ID',
       minWidth: 130,
       type: 'number',
-      valueGetter: () => tenantId,
-      renderCell: (p) => p.value ?? '-',
+      valueGetter: (p) => p?.row?.operatorId ?? sessionUserId ?? tenantId,
+      renderCell: (p) => (p?.value ?? '-'),
       sortable: false,
     },
     {
@@ -182,8 +203,8 @@ export default function LedgerPage() {
       headerName: 'Operator Name',
       minWidth: 160,
       flex: 1,
-      valueGetter: () => tenantName,
-      renderCell: (p) => p.value ?? 'SYSTEM',
+      valueGetter: (p) => p?.row?.operatorName ?? sessionUserName ?? tenantName ?? 'SYSTEM',
+      renderCell: (p) => (p?.value ?? 'SYSTEM'),
       sortable: false,
     },
 
@@ -204,7 +225,7 @@ export default function LedgerPage() {
       renderCell: (p) => renderDelta(p.value),
       sortComparator: (a, b) => Number(a) - Number(b),
     },
-  ], [tenantId, tenantName]);
+  ], [sessionUserId, sessionUserName, tenantId, tenantName]);
 
   return (
     <PageContainer
