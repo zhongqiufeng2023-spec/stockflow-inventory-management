@@ -8,24 +8,39 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from 'react-router-dom';
 import Grid from '@mui/material/Grid';
 import dayjs from 'dayjs';
-import { useDialogs } from '../hooks/useDialogs/useDialogs';
-import useNotifications from '../hooks/useNotifications/useNotifications';
-import {
-  getOne as getInventoryRow,   
-  deleteOne as deleteInventoryRow,
-} from '../data/inventory_api';
+import { getOne as getInventoryRow } from '../data/inventory_api';
 import PageContainer from './PageContainer';
+
+function normalize(row) {
+  const read = (obj, ...keys) => {
+    for (const k of keys) {
+      if (obj?.[k] !== undefined && obj?.[k] !== null) return obj[k];
+    }
+    return undefined;
+  };
+
+  return {
+    product_id:
+      read(row, 'product_id', 'productId', 'product?.id') ??
+      (row?.product?.id ?? null),
+    product_name:
+      read(row, 'product_name', 'productName') ??
+      (row?.product?.name ?? ''),
+    reorder_point: read(row, 'reorder_point', 'reorderPoint') ?? 0,
+    safety_level: read(row, 'safety_level', 'safetyLevel') ?? 0,
+    stock_amount: read(row, 'stock_amount', 'stockAmount', 'onHand') ?? 0,
+    created_at: read(row, 'created_at', 'createdAt') ?? null,
+    updated_at: read(row, 'updated_at', 'updatedAt') ?? null,
+  };
+}
 
 export default function InventoryShow() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const dialogs = useDialogs();
-  const notifications = useNotifications();
 
   const tenantId = React.useMemo(() => {
     const v = sessionStorage.getItem('stockflow_tenant_id');
@@ -41,7 +56,7 @@ export default function InventoryShow() {
     setIsLoading(true);
     try {
       const data = await getInventoryRow(tenantId, Number(id));
-      setRow(data);
+      setRow(normalize(data));
     } catch (e) {
       setError(e);
     }
@@ -53,30 +68,6 @@ export default function InventoryShow() {
   const handleEdit = React.useCallback(() => {
     navigate(`/home/inventory/${id}/edit`);
   }, [navigate, id]);
-
-  const handleDelete = React.useCallback(async () => {
-    if (!row) return;
-    const ok = await dialogs.confirm(
-      `Delete record for Product #${row.product_id}${row.product_name ? ` (${row.product_name})` : ''}?`,
-      {
-        title: 'Delete inventory row?',
-        severity: 'error',
-        okText: 'Delete',
-        cancelText: 'Cancel',
-      },
-    );
-    if (!ok) return;
-
-    setIsLoading(true);
-    try {
-      await deleteInventoryRow(tenantId, Number(id));
-      notifications.show('Inventory row deleted.', { severity: 'success', autoHideDuration: 3000 });
-      navigate('/home/inventory');
-    } catch (e) {
-      notifications.show(`Failed to delete. Reason: ${e.message}`, { severity: 'error', autoHideDuration: 3000 });
-    }
-    setIsLoading(false);
-  }, [tenantId, row, id, navigate, notifications, dialogs]);
 
   const handleBack = React.useCallback(() => {
     navigate('/home/inventory');
@@ -160,14 +151,11 @@ export default function InventoryShow() {
             <Button variant="contained" startIcon={<EditIcon />} onClick={handleEdit}>
               Edit
             </Button>
-            <Button variant="contained" color="error" startIcon={<DeleteIcon />} onClick={handleDelete}>
-              Delete
-            </Button>
           </Stack>
         </Stack>
       </Box>
     ) : null;
-  }, [isLoading, error, row, handleBack, handleEdit, handleDelete]);
+  }, [isLoading, error, row, handleBack, handleEdit]);
 
   return (
     <PageContainer

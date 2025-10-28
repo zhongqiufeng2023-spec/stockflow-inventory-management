@@ -7,14 +7,8 @@ import Tooltip from '@mui/material/Tooltip';
 import { DataGrid, GridActionsCellItem, gridClasses } from '@mui/x-data-grid';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useDialogs } from '../hooks/useDialogs/useDialogs';
-import useNotifications from '../hooks/useNotifications/useNotifications';
-import {
-  searchMany as getInventory,
-  deleteOne as deleteInventoryRow,
-} from '../data/inventory_api';
+import { searchMany as getInventory } from '../data/inventory_api';
 import PageContainer from './PageContainer';
 import dayjs from 'dayjs';
 
@@ -24,9 +18,6 @@ export default function InventoryList() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-
-  const dialogs = useDialogs();
-  const notifications = useNotifications();
 
   const tenantId = React.useMemo(() => {
     const v = sessionStorage.getItem('stockflow_tenant_id');
@@ -139,27 +130,6 @@ export default function InventoryList() {
     [navigate],
   );
 
-  const handleRowDelete = React.useCallback(
-    (row) => async () => {
-      const confirmed = await dialogs.confirm(
-        `Delete record for Product #${row.productId}?`,
-        { title: 'Delete inventory row?', severity: 'error', okText: 'Delete', cancelText: 'Cancel' },
-      );
-      if (!confirmed) return;
-
-      setIsLoading(true);
-      try {
-        await deleteInventoryRow(tenantId, row.productId);
-        notifications.show('Inventory row deleted.', { severity: 'success', autoHideDuration: 3000 });
-        loadData();
-      } catch (e) {
-        notifications.show(`Failed to delete. Reason: ${e.message}`, { severity: 'error', autoHideDuration: 3000 });
-      }
-      setIsLoading(false);
-    },
-    [tenantId, dialogs, notifications, loadData],
-  );
-
   const initialState = React.useMemo(
     () => ({ pagination: { paginationModel: { pageSize: INITIAL_PAGE_SIZE } } }),
     [],
@@ -196,17 +166,10 @@ export default function InventoryList() {
         align: 'right',
         getActions: ({ row }) => [
           <GridActionsCellItem key="edit" icon={<EditIcon />} label="Edit" onClick={handleRowEdit(row)} />,
-          <GridActionsCellItem
-            key="delete"
-            icon={<DeleteIcon />}
-            label="Delete"
-            onClick={handleRowDelete(row)}
-            sx={{ color: 'error.main' }}
-          />,
         ],
       },
     ],
-    [handleRowEdit, handleRowDelete],
+    [handleRowEdit],
   );
 
   return (

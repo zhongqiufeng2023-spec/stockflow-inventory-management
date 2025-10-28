@@ -19,7 +19,6 @@ export default function HistoryPage() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-
   const tenantId = React.useMemo(() => {
     const v = sessionStorage.getItem('stockflow_tenant_id');
     return Number(v ?? '1');
@@ -27,6 +26,14 @@ export default function HistoryPage() {
   const tenantName = React.useMemo(
     () => sessionStorage.getItem('stockflow_tenant_name') || `Tenant ${tenantId}`,
     [tenantId]
+  );
+  const sessionUserId = React.useMemo(() => {
+    const v = sessionStorage.getItem('stockflow_user_id');
+    return v != null ? Number(v) : null;
+  }, []);
+  const sessionUserName = React.useMemo(
+    () => sessionStorage.getItem('stockflow_user_name') || null,
+    []
   );
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -41,7 +48,6 @@ export default function HistoryPage() {
       : { items: [] },
   );
 
-  // —— 排序白名单过滤（禁用 operatorId / operatorName 的排序）——
   const _initialSort = searchParams.get('sort')
     ? JSON.parse(searchParams.get('sort') ?? '')
     : [{ field: 'createdAt', sort: 'asc' }];
@@ -111,13 +117,27 @@ export default function HistoryPage() {
           r.order_id ??
           null;
         const createdAt = r.createdAt ?? r.created_at ?? null;
+        const opId =
+          r.userId ?? r.user_id ??
+          r.operatorUserId ?? r.operator_user_id ??
+          r.operatorId ?? r.operator_id ??
+          sessionUserId ??
+          tenantId;
+
+        const opName =
+          r.userName ?? r.user_name ??
+          r.operatorUserName ?? r.operator_user_name ??
+          r.operatorName ?? r.operator_name ??
+          sessionUserName ??
+          tenantName;
+
         return {
           id: `${orderId ?? 'x'}-${createdAt ?? ''}-${idx}`,
           displayId: pageStart + idx + 1,
           orderId,
           toStatus: r.toStatus ?? r.to_status ?? r.status ?? '',
-          operatorId: tenantId,
-          operatorName: tenantName,
+          operatorId: opId,       
+          operatorName: opName,    
           createdAt,
         };
       });
@@ -127,7 +147,7 @@ export default function HistoryPage() {
       setError(e);
     }
     setIsLoading(false);
-  }, [paginationModel, sortModel, filterModel, tenantId, tenantName]);
+  }, [paginationModel, sortModel, filterModel, tenantId, tenantName, sessionUserId, sessionUserName]);
 
   React.useEffect(() => { loadData(); }, [loadData]);
 
@@ -167,7 +187,7 @@ export default function HistoryPage() {
       minWidth: 120,
       type: 'number',
       renderCell: (p) => (p?.row?.operatorId ?? '–'),
-      sortable: false,       
+      sortable: false,   
     },
     {
       field: 'operatorName',
@@ -175,7 +195,7 @@ export default function HistoryPage() {
       minWidth: 160,
       renderCell: (p) => p?.row?.operatorName ?? 'SYSTEM',
       flex: 1,
-      sortable: false,        
+      sortable: false,   
     },
     {
       field: 'createdAt',
