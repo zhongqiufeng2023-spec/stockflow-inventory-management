@@ -14,9 +14,11 @@ import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded';
 import SellRoundedIcon from '@mui/icons-material/SellRounded';
 import CorporateFareRoundedIcon from '@mui/icons-material/CorporateFareRounded';
 import { Link as RouterLink, useLocation, matchPath } from 'react-router-dom';
+import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 
 const items = [
   { key: 'dashboard', text: 'Dashboard', to: '/home', exact: true, group: 'main', icon: <AnalyticsRoundedIcon /> },
+  { key: 'agent', text: 'Agent', to: '/home/agent', group: 'main', icon: <SupportAgentRoundedIcon /> },
   { key: 'product', text: 'Product', to: '/home/product', group: 'main', icon: <SellRoundedIcon /> },
   { key: 'inventory', text: 'Inventory', to: '/home/inventory', group: 'main', icon: <Inventory2RoundedIcon /> },
   { key: 'order', text: 'Order', to: '/home/order', group: 'main', icon: <InventoryRoundedIcon /> },

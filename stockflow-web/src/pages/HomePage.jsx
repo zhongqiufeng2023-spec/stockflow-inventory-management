@@ -8,6 +8,8 @@ import { chartsCustomizations } from '../shared-theme/customizations/charts';
 import { dataGridCustomizations } from '../shared-theme/customizations/dataGrid';
 import { datePickersCustomizations } from '../shared-theme/customizations/datePickers';
 import { Outlet } from 'react-router-dom';
+import NotificationsProvider from '../hooks/useNotifications/NotificationsProvider';
+import DialogsProvider from '../hooks/useDialogs/DialogsProvider';
 
 const xThemeComponents = {
     ...chartsCustomizations,
@@ -21,8 +23,12 @@ export default function HomePage(props) {
             <CssBaseline enableColorScheme />
             <Box sx={{ display: 'flex' }}>
                 <SideMenu />
-                <AppNavbar />
-                <Outlet />
+                <NotificationsProvider>
+                    <DialogsProvider>
+                        <AppNavbar />
+                        <Outlet />
+                    </DialogsProvider>
+                </NotificationsProvider>
             </Box>
         </AppTheme>
     );

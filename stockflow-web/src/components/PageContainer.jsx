@@ -1,4 +1,3 @@
-'use client';
 import * as React from 'react';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
@@ -25,9 +24,7 @@ const PageHeaderBreadcrumbs = styled(Breadcrumbs)(({ theme }) => ({
     color: (theme.vars || theme).palette.action.disabled,
     margin: 1,
   },
-  [`& .${breadcrumbsClasses.ol}`]: {
-    alignItems: 'center',
-  },
+  [`& .${breadcrumbsClasses.ol}`]: { alignItems: 'center' },
 }));
 
 const PageHeaderToolbar = styled('div')(({ theme }) => ({
@@ -37,50 +34,54 @@ const PageHeaderToolbar = styled('div')(({ theme }) => ({
   marginLeft: 'auto',
 }));
 
-function PageContainer(props) {
-  const { children, breadcrumbs, title, actions = null } = props;
-
+function PageContainer({ children, breadcrumbs, title, actions = null }) {
   return (
-    <Container sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+    <Container
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100dvh',
+      }}
+    >
       <Stack sx={{ flex: 1, my: 2 }} spacing={2}>
         <Stack>
           <PageHeaderBreadcrumbs
             aria-label="breadcrumb"
             separator={<NavigateNextRoundedIcon fontSize="small" />}
           >
-            {breadcrumbs
-              ? breadcrumbs.map((breadcrumb, index) => {
-                return breadcrumb.path ? (
-                  <MuiLink
-                    key={index}
-                    component={Link}
-                    underline="hover"
-                    color="inherit"
-                    to={breadcrumb.path}
-                  >
-                    {breadcrumb.title}
-                  </MuiLink>
-                ) : (
-                  <Typography
-                    key={index}
-                    sx={{ color: 'text.primary', fontWeight: 600 }}
-                  >
-                    {breadcrumb.title}
-                  </Typography>
-                );
-              })
-              : null}
+            {breadcrumbs?.map((b, i) =>
+              b.path ? (
+                <MuiLink key={i} component={Link} underline="hover" color="inherit" to={b.path}>
+                  {b.title}
+                </MuiLink>
+              ) : (
+                <Typography key={i} sx={{ color: 'text.primary', fontWeight: 600 }}>
+                  {b.title}
+                </Typography>
+              ),
+            )}
           </PageHeaderBreadcrumbs>
+
           <PageContentHeader>
             {title ? <Typography variant="h4">{title}</Typography> : null}
             <PageHeaderToolbar>{actions}</PageHeaderToolbar>
           </PageContentHeader>
         </Stack>
-        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+
+        <Box
+          id="page-content"
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           {children}
-          <Copyright sx={{ mt: 5, mb: 2 }} />
         </Box>
       </Stack>
+      <Copyright sx={{ mt: 1, mb: 2 }} />
     </Container>
   );
 }
@@ -88,10 +89,7 @@ function PageContainer(props) {
 PageContainer.propTypes = {
   actions: PropTypes.node,
   breadcrumbs: PropTypes.arrayOf(
-    PropTypes.shape({
-      path: PropTypes.string,
-      title: PropTypes.string.isRequired,
-    }),
+    PropTypes.shape({ path: PropTypes.string, title: PropTypes.string.isRequired }),
   ),
   children: PropTypes.node,
   title: PropTypes.string,

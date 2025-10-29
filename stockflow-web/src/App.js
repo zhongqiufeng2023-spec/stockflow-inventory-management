@@ -3,7 +3,6 @@ import { Route, Routes } from "react-router-dom";
 import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
 import BoardPage from './pages/BoardPage';
-import CRUDPage from './pages/CRUDPage';
 import RegisterPage from './pages/RegisterPage';
 import { Navigate } from 'react-router-dom';
 import ProductList from './components/ProductList';
@@ -26,7 +25,7 @@ import AccessShow from './components/AccessShow.jsx';
 import AccessEdit from './components/AccessEdit.jsx';
 import TenantShow from './components/TenantShow.jsx';
 import TenantEdit from './components/TenantEdit.jsx';
-
+import AgentPage from './pages/AgentPage.jsx';
 
 function App() {
   return (
@@ -35,25 +34,26 @@ function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/home" element={<HomePage />} >
         <Route index element={<BoardPage />} />
-        <Route path="product" element={<CRUDPage />}>
+        <Route path="agent" element={<AgentPage />} />
+        <Route path="product">
           <Route index element={<ProductList />} />
           <Route path="new" element={<ProductCreate />} />
           <Route path=":id" element={<ProductShow />} />
           <Route path=":id/edit" element={<ProductEdit />} />
         </Route>
-        <Route path="inventory" element={<CRUDPage />}>
+        <Route path="inventory" >
           <Route index element={<InventoryList />} />
           <Route path="new" element={<InventoryCreate />} />
           <Route path=":id" element={<InventoryShow />} />
           <Route path=":id/edit" element={<InventoryEdit />} />
         </Route>
-        <Route path="order" element={<CRUDPage />}>
+        <Route path="order" >
           <Route index element={<OrderList />} />
           <Route path="new" element={<OrderCreate />} />
           <Route path=":id" element={<OrderShow />} />
           <Route path=":id/edit" element={<OrderEdit />} />
         </Route>
-        <Route path="access" element={<CRUDPage />}>
+        <Route path="access" >
           <Route index element={<AccessList />} />
           <Route path="new" element={<AccessCreate />} />
           <Route path=":id" element={<AccessShow />} />
@@ -61,7 +61,7 @@ function App() {
         </Route>
         <Route path="ledger" element={<LedgerPage />} />
         <Route path="history" element={<HistoryPage />} />
-        <Route path="tenant" element={<CRUDPage />}>
+        <Route path="tenant" >
           <Route index element={<TenantShow />} />
           <Route path="edit" element={<TenantEdit />} />
         </Route>

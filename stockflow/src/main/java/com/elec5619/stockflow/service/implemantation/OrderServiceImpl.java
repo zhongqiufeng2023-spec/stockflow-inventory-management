@@ -22,6 +22,7 @@ import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -385,6 +386,39 @@ public class OrderServiceImpl implements OrderService {
         } finally {
             TenantContext.clear();
         }
+    }
+
+    @Override
+    public List<OrderResp> listAll(Long tenantId) {
+        TenantContext.set(tenantId.toString());
+        try {
+            List<SalesOrder> orders = orderRepo.findAll(Sort.by(Sort.Order.desc("id")));
+            return orders.stream()
+                    .map(OrderServiceImpl::toResp)
+                    .toList();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+    private static OrderResp toResp(SalesOrder o) {
+        List<OrderResp.Item> items = o.getOrderItems().stream()
+                .map(i -> new OrderResp.Item(
+                        i.getId(),
+                        i.getProduct().getId(),
+                        i.getProduct().getName(),
+                        i.getQuantity(),
+                        i.getUnitPrice()
+                ))
+                .toList();
+
+        return new OrderResp(
+                o.getId(),
+                o.getStatus(),
+                o.getAddress(),
+                o.getCreatedAt(),
+                o.getUpdatedAt(),
+                items
+        );
     }
 
     private void writeStatusHistory(SalesOrder o, Long userId, OrderStatus to) {

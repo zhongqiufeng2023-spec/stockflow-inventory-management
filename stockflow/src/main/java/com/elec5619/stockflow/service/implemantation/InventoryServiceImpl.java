@@ -290,6 +290,19 @@ public class InventoryServiceImpl implements InventoryService {
         }
     }
 
+    @Override
+    public List<InventoryResp> listAll(Long tenantId) {
+        TenantContext.set(tenantId.toString());
+        try {
+            List<Inventory> inventories = inventoryRepo.findAll();
+            return inventories.stream()
+                    .map(InventoryServiceImpl::toResp)
+                    .toList();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     private void appendLedger(Inventory inv, int delta, Long createdByUserId, Long refOrderItemId) {
         StockLedger row = new StockLedger();
         row.setRefInventory(inv);

@@ -141,6 +141,20 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ProductResp> listAll(Long tenantId) {
+        TenantContext.set(tenantId.toString());
+        try {
+            return productRepo.findAll()
+                    .stream()
+                    .map(ProductServiceImpl::toResp)
+                    .toList();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PagedResult<ProductResp> search(Long tenantId, SearchReq req) {
         TenantContext.set(tenantId.toString());
         try {
