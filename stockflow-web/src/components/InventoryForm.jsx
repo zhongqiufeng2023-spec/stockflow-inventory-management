@@ -75,6 +75,7 @@ function InventoryForm(props) {
               helperText={formErrors.product_id ?? ' '}
               slotProps={{ htmlInput: { step: 1, min: 1 } }}
               fullWidth
+              disabled
             />
           </Grid>
 
@@ -87,6 +88,7 @@ function InventoryForm(props) {
               error={!!formErrors.product_name}
               helperText={formErrors.product_name ?? ' '}
               fullWidth
+              disabled
             />
           </Grid>
 
