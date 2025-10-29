@@ -76,7 +76,6 @@ function OrderEditForm({ initialValues, onSubmit }) {
       navigate('/home/order');
     } catch (e) {
       notifications.show(`Failed to edit order. Reason: ${e.message}`, { severity: 'error', autoHideDuration: 3000 });
-      throw e;
     }
   }, [formState.values, onSubmit, notifications, navigate, setFormErrors]);
 

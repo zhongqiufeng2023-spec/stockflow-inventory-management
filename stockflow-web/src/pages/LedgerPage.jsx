@@ -64,8 +64,8 @@ function normalizeRow(raw, idx) {
     productId,
     productName,
     refOrderId,
-    operatorId,      
-    operatorName,    
+    operatorId,
+    operatorName,
     createdAt,
     quantityDelta,
   };
@@ -271,6 +271,7 @@ export default function LedgerPage() {
             onFilterModelChange={handleFilterModelChange}
             disableRowSelectionOnClick
             loading={isLoading}
+            disableColumnFilter
             initialState={initialState}
             pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
             sx={{

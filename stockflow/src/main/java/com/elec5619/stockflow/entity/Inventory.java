@@ -1,9 +1,13 @@
 package com.elec5619.stockflow.entity;
 
 import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Table;
 import lombok.Getter; import lombok.Setter;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
+
 import jakarta.validation.constraints.*;
 import org.hibernate.annotations.*;
 
@@ -46,5 +50,11 @@ public class Inventory {
     @Column(name="updated_at", nullable = false, columnDefinition = "timestamptz")
     private Instant updatedAt;
 
+    @OneToMany(
+            mappedBy = "refInventory",
+            cascade = CascadeType.ALL,       
+            orphanRemoval = true
+    )
+    private Set<StockLedger> ledgers = new HashSet<>();
 }
 

@@ -7,6 +7,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Getter @Setter
 @Entity
@@ -32,4 +36,38 @@ public class SalesOrder {
 
     @Version
     private Long version;
+
+    @OneToMany(
+            mappedBy = "order",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private Set<OrderItem> orderItems = new HashSet<>();
+
+    public void addItem(OrderItem item) {
+        orderItems.add(item);
+        item.setOrder(this);
+    }
+    public void removeItem(OrderItem item) {
+        orderItems.remove(item);
+        item.setOrder(null);
+    }
+
+    @OneToMany(
+            mappedBy = "order",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    @OrderBy("createdAt ASC")
+    private List<OrderStatusHistory> statusHistory = new ArrayList<>();
+
+    public void addStatusHistory(OrderStatusHistory h) {
+        statusHistory.add(h);
+        h.setOrder(this);
+    }
+
+    public void removeStatusHistory(OrderStatusHistory h) {
+        statusHistory.remove(h);
+        h.setOrder(null);
+    }
 }

@@ -13,7 +13,7 @@ import {
 import ProductForm from './ProductForm';
 import PageContainer from './PageContainer';
 
-function ProductEditForm({ initialValues,version,onSubmit }) {
+function ProductEditForm({ initialValues, onSubmit }) {
   const navigate = useNavigate();
   const notifications = useNotifications();
 
@@ -68,9 +68,8 @@ function ProductEditForm({ initialValues,version,onSubmit }) {
         ? 'Version conflict, please refresh and try again.'
         : `Failed to edit product. Reason: ${e.message}`;
       notifications.show(msg, { severity: 'error', autoHideDuration: 3000 });
-      throw e;
     }
-  }, [formState.values,version, onSubmit, notifications, navigate, setFormErrors]);
+  }, [formState.values, onSubmit, notifications, navigate, setFormErrors]);
 
   return (
     <ProductForm
@@ -98,13 +97,12 @@ ProductEditForm.propTypes = {
 export default function ProductEdit() {
   const { id } = useParams();
 
-    const tenantId = React.useMemo(() => {
+  const tenantId = React.useMemo(() => {
     const v = sessionStorage.getItem('stockflow_tenant_id');
     return Number(v ?? '1');
   }, []);
 
   const [product, setProduct] = React.useState(null);
-  const [version, setVersion] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
 
@@ -119,7 +117,6 @@ export default function ProductEdit() {
         supplier: data.supplier,
         price: data.price,
       });
-      setVersion(data.version ?? 0);
     } catch (err) {
       setError(err);
     }
@@ -132,14 +129,14 @@ export default function ProductEdit() {
 
   const handleSubmit = React.useCallback(
     async (values, ver) => {
-      await updateProduct(tenantId, Number(id), ver ?? version, {
+      await updateProduct(tenantId, Number(id), {
         name: values.name,
         category: values.category,
         supplier: values.supplier,
         price: Number(values.price),
       });
     },
-    [tenantId, id, version]
+    [tenantId, id]
   );
 
   const content = React.useMemo(() => {
@@ -158,9 +155,9 @@ export default function ProductEdit() {
       );
     }
     return product ? (
-      <ProductEditForm initialValues={product} version={version} onSubmit={handleSubmit} />
+      <ProductEditForm initialValues={product} onSubmit={handleSubmit} />
     ) : null;
-  }, [isLoading, error, product, version, handleSubmit]);
+  }, [isLoading, error, product, handleSubmit]);
 
   return (
     <PageContainer

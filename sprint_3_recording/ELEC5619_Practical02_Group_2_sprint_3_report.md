@@ -18,7 +18,7 @@
 
 ### Task Details (Description/Due Date/Assignee/Acceptance Criteria)
 
-![image-20251020144416062](./assets/image-20251020144416062.png)
+![image-20251020225258785](./assets/image-20251020225258785.png)
 
 ![image-20251020144432988](./assets/image-20251020144432988.png)
 
@@ -28,7 +28,7 @@
 
 ![image-20251020144606251](./assets/image-20251020144606251.png)
 
-
+![image-20251020225340945](./assets/image-20251020225340945.png)
 
 ## GitHub Contribution Insight
 

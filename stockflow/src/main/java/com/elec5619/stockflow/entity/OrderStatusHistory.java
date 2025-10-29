@@ -19,7 +19,7 @@ public class OrderStatusHistory {
     @JoinColumn(name = "ref_order_id", nullable = false)
     private SalesOrder order;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by_id", referencedColumnName = "id", nullable = false)
     private User user;
 

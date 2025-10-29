@@ -152,7 +152,7 @@ export default function OrderList() {
         headerName: 'Items',
         minWidth: 90,
         type: 'number',
-        sortable: false, 
+        sortable: false,
         renderCell: (params) => {
           const row = params?.row || {};
           const n = Array.isArray(row.items) ? row.items.length : (row.items_count ?? 0);
@@ -164,7 +164,7 @@ export default function OrderList() {
         headerName: 'Total',
         minWidth: 120,
         type: 'number',
-        sortable: false, 
+        sortable: false,
         renderCell: (p) => fmtMoney(calcTotal(p?.row)),
       },
       {
@@ -242,6 +242,7 @@ export default function OrderList() {
             loading={isLoading}
             initialState={initialState}
             showToolbar
+            disableColumnFilter
             pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
             sx={{
               [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: { outline: 'transparent' },

@@ -136,8 +136,8 @@ export default function HistoryPage() {
           displayId: pageStart + idx + 1,
           orderId,
           toStatus: r.toStatus ?? r.to_status ?? r.status ?? '',
-          operatorId: opId,       
-          operatorName: opName,    
+          operatorId: opId,
+          operatorName: opName,
           createdAt,
         };
       });
@@ -187,7 +187,7 @@ export default function HistoryPage() {
       minWidth: 120,
       type: 'number',
       renderCell: (p) => (p?.row?.operatorId ?? '–'),
-      sortable: false,   
+      sortable: false,
     },
     {
       field: 'operatorName',
@@ -195,7 +195,7 @@ export default function HistoryPage() {
       minWidth: 160,
       renderCell: (p) => p?.row?.operatorName ?? 'SYSTEM',
       flex: 1,
-      sortable: false,   
+      sortable: false,
     },
     {
       field: 'createdAt',
@@ -250,6 +250,7 @@ export default function HistoryPage() {
             onFilterModelChange={handleFilterModelChange}
             disableRowSelectionOnClick
             loading={isLoading}
+            disableColumnFilter
             initialState={initialState}
             pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
             sx={{

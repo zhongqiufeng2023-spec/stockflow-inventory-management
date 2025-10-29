@@ -218,6 +218,7 @@ export default function InventoryList() {
             loading={isLoading}
             initialState={initialState}
             showToolbar
+            disableColumnFilter
             pageSizeOptions={[5, INITIAL_PAGE_SIZE, 25]}
             sx={{
               [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: { outline: 'transparent' },

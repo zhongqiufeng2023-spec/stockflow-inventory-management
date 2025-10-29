@@ -28,4 +28,11 @@ public class Product {
 
     @Version
     private Long version;
+
+    @OneToOne(mappedBy = "product",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            optional = false)
+    private Inventory inventory;
+
 }

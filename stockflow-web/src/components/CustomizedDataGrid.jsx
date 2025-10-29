@@ -23,12 +23,11 @@ function getDaysInMonth(month, year) {
 
 function renderSparklineCell(params) {
   const { value, colDef, row } = params;
-  
-  // 从row中获取月份信息，如果没有则使用当前月份
+
   const currentDate = new Date();
   const month = row?.month || currentDate.getMonth() + 1;
   const year = row?.year || currentDate.getFullYear();
-  
+
   const data = getDaysInMonth(month, year);
 
   if (!value || value.length === 0) {
@@ -58,7 +57,7 @@ function renderSparklineCell(params) {
 function renderStatus(status) {
   const colors = {
     adequate: 'success',
-    normal: 'warning',
+    normal: 'default',
     shortage: 'error',
 
   };
@@ -114,7 +113,6 @@ export const columns = [
 
 ];
 
-// Default rows - will be replaced by real data
 export const defaultRows = [];
 
 
@@ -122,9 +120,9 @@ export default function CustomizedDataGrid() {
   const [rows, setRows] = React.useState(defaultRows);
   const [loading, setLoading] = React.useState(true);
 
-  const [currentMonth, setCurrentMonth] = React.useState({ 
-    year: new Date().getFullYear(), 
-    month: new Date().getMonth() + 1 
+  const [currentMonth, setCurrentMonth] = React.useState({
+    year: new Date().getFullYear(),
+    month: new Date().getMonth() + 1
   });
 
 
@@ -135,12 +133,12 @@ export default function CustomizedDataGrid() {
       setLoading(false);
       return;
     }
-    
+
     try {
       setLoading(true);
       const resp = await fetchStockStatus();
       console.log('[CustomizedDataGrid] Received response:', resp);
-      
+
       const stockItems = resp?.items || [];
       const gridRows = stockItems.map(item => ({
         id: item.id,
@@ -155,7 +153,7 @@ export default function CustomizedDataGrid() {
         year: currentMonth.year,
 
       }));
-      
+
       setRows(gridRows);
     } catch (error) {
       console.error('Failed to fetch stock status:', error);
@@ -177,12 +175,11 @@ export default function CustomizedDataGrid() {
       const y = Number(e.detail?.year);
       const m = Number(e.detail?.month);
       if (!y || !m) return;
-      
+
       console.log('[CustomizedDataGrid] Month changed to:', y, m);
-      
-      // 更新当前月份状态
+
       setCurrentMonth({ year: y, month: m });
-      
+
       try {
         console.log('[CustomizedDataGrid] Sending dashboard date...');
         await sendDashboardDate({ year: y, month: m });
@@ -190,7 +187,7 @@ export default function CustomizedDataGrid() {
         fetchData();
       } catch (error) {
         console.error('Failed to send dashboard date:', error);
-        fetchData(); 
+        fetchData();
       }
     };
     window.addEventListener('dashboard:month-change', onMonthChange);
