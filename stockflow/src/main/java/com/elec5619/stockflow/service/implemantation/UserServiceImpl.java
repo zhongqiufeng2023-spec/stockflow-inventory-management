@@ -32,7 +32,7 @@ public class UserServiceImpl implements UserService {
         u.setEmail(email);
         u.setHashedPassword(encoder.encode(req.password()));
         var saved = userRepo.save(u);
-        tenantService.createOne(u.getId(), new TenantReq("default tenant", "default tenant"));
+        tenantService.createOne(u.getId(), new TenantReq(req.name(), "default tenant"));
         return new UserResp(saved.getId(), saved.getName(), saved.getEmail());
     }
 

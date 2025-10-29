@@ -40,7 +40,6 @@ function TenantEditForm({ initialValues, onSubmit }) {
         });
     }, [formState.values, formState.errors, setFormValues, setFormErrors]);
 
-
     const handleSubmit = React.useCallback(async () => {
         const { issues } = validateTenant ? validateTenant(formState.values) : { issues: [] };
         if (issues?.length) {
@@ -50,7 +49,13 @@ function TenantEditForm({ initialValues, onSubmit }) {
         setFormErrors({});
 
         try {
-            await onSubmit(formState.values);
+            const updated = await onSubmit(formState.values);
+            if (updated) {
+                const id = String(updated.id ?? sessionStorage.getItem('stockflow_tenant_id') ?? '');
+                const name = updated.name ?? formState.values.name ?? '';
+                window.dispatchEvent(new CustomEvent('tenant:updated', { detail: { id, name } }));
+            }
+
             notifications.show('Tenant updated successfully.', { severity: 'success', autoHideDuration: 3000 });
             window.history.back();
         } catch (e) {
@@ -100,6 +105,7 @@ export default function TenantEdit() {
     const handleSubmit = React.useCallback(async (values) => {
         const updated = await updateTenant(values);
         setRow({ name: updated.name ?? '', description: updated.description ?? '' });
+        return updated;
     }, []);
 
     const content = React.useMemo(() => {
@@ -125,3 +131,4 @@ export default function TenantEdit() {
         </PageContainer>
     );
 }
+

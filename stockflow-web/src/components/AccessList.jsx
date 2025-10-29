@@ -212,7 +212,6 @@ export default function AccessList() {
                         onPaginationModelChange={handlePaginationModelChange}
                         sortModel={sortModel}
                         disableColumnFilter
-
                         onSortModelChange={handleSortModelChange}
                         filterModel={filterModel}
                         onFilterModelChange={handleFilterModelChange}

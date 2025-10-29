@@ -67,6 +67,19 @@ export default function SelectContent() {
   const selectValue = hasCurrent ? String(tenantId) : '';
 
   React.useEffect(() => {
+    const onUpdated = (e) => {
+      const id = String(e.detail?.id ?? '');
+      const name = e.detail?.name ?? '';
+      if (!id || !name) return;
+      setTenants(prev =>
+        prev.map(x => String(x.id) === id ? { ...x, name } : x)
+      );
+    };
+    window.addEventListener('tenant:updated', onUpdated);
+    return () => window.removeEventListener('tenant:updated', onUpdated);
+  }, []);
+
+  React.useEffect(() => {
     if (loading) return;
     const current = String(tenantId || '');
     const ids = normTenants.map(t => t.id);
