@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<meta http-equiv="x-ua-compatible" content="IE=edge"/>
+<title>Test results - DashboardServiceImplTest</title>
+<link href="../css/base-style.css" rel="stylesheet" type="text/css"/>
+<link href="../css/style.css" rel="stylesheet" type="text/css"/>
+<script src="../js/report.js" type="text/javascript"></script>
+</head>
+<body>
+<div id="content">
+<h1>DashboardServiceImplTest</h1>
+<div class="breadcrumbs">
+<a href="../index.html">all</a> &gt; 
+<a href="../packages/com.elec5619.stockflow.service.implemantation.html">com.elec5619.stockflow.service.implemantation</a> &gt; DashboardServiceImplTest</div>
+<div id="summary">
+<table>
+<tr>
+<td>
+<div class="summaryGroup">
+<table>
+<tr>
+<td>
+<div class="infoBox" id="tests">
+<div class="counter">8</div>
+<p>tests</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="failures">
+<div class="counter">0</div>
+<p>failures</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="ignored">
+<div class="counter">0</div>
+<p>ignored</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="duration">
+<div class="counter">0.151s</div>
+<p>duration</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</td>
+<td>
+<div class="infoBox success" id="successRate">
+<div class="percent">100%</div>
+<p>successful</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="tab-container">
+<ul class="tabLinks">
+<li>
+<a href="#">Tests</a>
+</li>
+<li>
+<a href="#">Standard output</a>
+</li>
+</ul>
+<div class="tab">
+<h2>Tests</h2>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Duration</th>
+<th>Result</th>
+</tr>
+</thead>
+<tr>
+<td class="success">buildMonthWindow_ShouldCreateCorrectWindow()</td>
+<td class="success">0.001s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getMonthlyOrdersSeries_ShouldHandleEmptyData()</td>
+<td class="success">0.002s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getMonthlyOrdersSeries_ShouldReturnSeriesWithData()</td>
+<td class="success">0.005s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getOrderValueSeries_ShouldHandleEmptyData()</td>
+<td class="success">0.130s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getOrderValueSeries_ShouldReturn6MonthSeries()</td>
+<td class="success">0.002s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getStockStatus_ShouldHandleEmptyData()</td>
+<td class="success">0.005s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getStockStatus_ShouldHandleNoMonthWindow()</td>
+<td class="success">0.002s</td>
+<td class="success">passed</td>
+</tr>
+<tr>
+<td class="success">getStockStatus_ShouldReturnStockStatus()</td>
+<td class="success">0.004s</td>
+<td class="success">passed</td>
+</tr>
+</table>
+</div>
+<div class="tab">
+<h2>Standard output</h2>
+<span class="code">
+<pre>2025-11-01T01:41:00.240+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Querying order values from 2023-09-30T14:00:00Z to 2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.241+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 0 rows for order values
+2025-11-01T01:41:00.242+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Querying stock status, currentMonthWindow: null
+2025-11-01T01:41:00.243+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 1 stock items
+2025-11-01T01:41:00.243+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 1 status groups
+2025-11-01T01:41:00.246+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Month window computed: yearMonth=2024-03, start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.252+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Month window computed: yearMonth=2024-03, start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.254+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Querying order values from 2023-09-30T14:00:00Z to 2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.254+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 3 rows for order values
+2025-11-01T01:41:00.256+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Month window computed: yearMonth=2024-03, start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.256+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Querying stock status, currentMonthWindow: MonthWindow[start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z, yearMonth=2024-03]
+2025-11-01T01:41:00.259+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 0 stock items
+2025-11-01T01:41:00.259+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 0 status groups
+2025-11-01T01:41:00.259+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Using month window: 2024-02-29T13:00:00Z to 2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.259+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 0 daily sales records for current month
+2025-11-01T01:41:00.261+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Month window computed: yearMonth=2024-03, start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.262+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Month window computed: yearMonth=2024-03, start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.263+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Querying stock status, currentMonthWindow: MonthWindow[start=2024-02-29T13:00:00Z, end=2024-03-31T12:59:59.999999999Z, yearMonth=2024-03]
+2025-11-01T01:41:00.263+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 2 stock items
+2025-11-01T01:41:00.264+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 2 status groups
+2025-11-01T01:41:00.264+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Using month window: 2024-02-29T13:00:00Z to 2024-03-31T12:59:59.999999999Z
+2025-11-01T01:41:00.264+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.s.i.DashboardServiceImpl           : [Dashboard] Found 2 daily sales records for current month
+</pre>
+</span>
+</div>
+</div>
+<div id="footer">
+<p>
+<div>
+<label class="hidden" id="label-for-line-wrapping-toggle" for="line-wrapping-toggle">Wrap lines
+<input id="line-wrapping-toggle" type="checkbox" autocomplete="off"/>
+</label>
+</div>Generated by 
+<a href="https://www.gradle.org">Gradle 8.14.3</a> at 2025年11月1日 上午1:41:02</p>
+</div>
+</div>
+</body>
+</html>

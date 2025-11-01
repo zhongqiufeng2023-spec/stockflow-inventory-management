@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TenantController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">TenantController.java</span></div><h1>TenantController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+import com.elec5619.stockflow.dto.*;
+import com.elec5619.stockflow.entity.Tenant;
+import com.elec5619.stockflow.service.TenantService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.net.URI;
+import java.util.List;
+@RestController
+@RequestMapping(&quot;/api/tenants&quot;)
+@RequiredArgsConstructor
+@Validated
+public class TenantController {
+
+    private final TenantService tenantService;
+
+    @GetMapping(&quot;/{tenantId}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public TenantResp get(@PathVariable Long tenantId) {
+<span class="fc" id="L28">        return tenantService.get(tenantId);</span>
+    }
+
+    @PatchMapping(&quot;/{tenantId}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasExactRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).OWNER)&quot;)
+    public TenantResp update(@PathVariable Long tenantId,
+                             @Valid @RequestBody TenantReq req) {
+<span class="fc" id="L35">        return tenantService.update(tenantId, req);</span>
+    }
+
+    @PostMapping
+    @PreAuthorize(&quot;isAuthenticated()&quot;)
+    public ResponseEntity&lt;TenantResp&gt; create(@AuthenticationPrincipal Long currentUserId,
+                                             @Valid @RequestBody TenantReq req) {
+<span class="fc" id="L42">        TenantResp created = tenantService.createOne(currentUserId, req);</span>
+<span class="fc" id="L43">        URI location = URI.create(&quot;/api/tenants/&quot; + created.id());</span>
+<span class="fc" id="L44">        return ResponseEntity.created(location).body(created);</span>
+    }
+
+    @DeleteMapping(&quot;/{tenantId}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasExactRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).OWNER)&quot;)
+    public ResponseEntity&lt;Void&gt; deleteTenant(@PathVariable Long tenantId) {
+<span class="fc" id="L50">        tenantService.delete(tenantId);</span>
+<span class="fc" id="L51">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.service.implemantation</a> &gt; <span class="el_source">UserServiceImpl.java</span></div><h1>UserServiceImpl.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.service.implemantation;
+
+import com.elec5619.stockflow.dto.*;
+import com.elec5619.stockflow.entity.User;
+import com.elec5619.stockflow.repository.UserRepository;
+import com.elec5619.stockflow.service.UserService;
+import com.elec5619.stockflow.service.JwtTokenService;
+import com.elec5619.stockflow.service.TenantService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.elec5619.stockflow.error.EmailExistsException;
+import com.elec5619.stockflow.error.BadCredentialsException;
+
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class UserServiceImpl implements UserService {
+    private final UserRepository userRepo;
+    private final PasswordEncoder encoder;
+    private final TenantService tenantService;
+
+    @Override
+    @Transactional
+    public UserResp register(RegisterReq req) {
+<span class="fc" id="L28">        String email = req.email().toLowerCase();</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (userRepo.existsByEmail(email)) throw new EmailExistsException(email);</span>
+<span class="fc" id="L30">        var u = new User();</span>
+<span class="fc" id="L31">        u.setName(req.name());</span>
+<span class="fc" id="L32">        u.setEmail(email);</span>
+<span class="fc" id="L33">        u.setHashedPassword(encoder.encode(req.password()));</span>
+<span class="fc" id="L34">        var saved = userRepo.save(u);</span>
+<span class="fc" id="L35">        tenantService.createOne(u.getId(), new TenantReq(req.name(), &quot;default tenant&quot;));</span>
+<span class="fc" id="L36">        return new UserResp(saved.getId(), saved.getName(), saved.getEmail());</span>
+    }
+
+    @Override
+    public User login(LoginReq req) {
+<span class="fc" id="L41">        return userRepo.findByEmail(req.email().toLowerCase())</span>
+<span class="fc" id="L42">                .filter(x -&gt; encoder.matches(req.password(), x.getHashedPassword()))</span>
+<span class="fc" id="L43">                .orElseThrow(BadCredentialsException::new);</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

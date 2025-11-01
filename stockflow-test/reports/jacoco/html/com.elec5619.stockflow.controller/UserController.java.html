@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+import com.elec5619.stockflow.dto.LoginReq;
+import com.elec5619.stockflow.dto.RegisterReq;
+import com.elec5619.stockflow.dto.UserResp;
+import com.elec5619.stockflow.service.JwtTokenService;
+import com.elec5619.stockflow.service.UserService;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Duration;
+
+@RestController
+@RequestMapping(&quot;/api/auth&quot;)
+@RequiredArgsConstructor
+public class UserController {
+    private final UserService auth;
+    private final JwtTokenService jwtTokenService;
+
+    @PostMapping(&quot;/register&quot;)
+    public ResponseEntity&lt;UserResp&gt; register(@Valid @RequestBody RegisterReq req) {
+<span class="fc" id="L28">        return ResponseEntity.status(HttpStatus.CREATED).body(auth.register(req));</span>
+    }
+
+    @PostMapping(&quot;/login&quot;)
+    public ResponseEntity&lt;UserResp&gt; login(@Valid @RequestBody LoginReq req, HttpServletResponse res) {
+<span class="fc" id="L33">        var user = auth.login(req);</span>
+
+<span class="fc" id="L35">        ResponseCookie cookie = ResponseCookie.from(&quot;jwt&quot;, jwtTokenService.generate(user))</span>
+<span class="fc" id="L36">                .httpOnly(true)</span>
+<span class="fc" id="L37">                .secure(false)</span>
+<span class="fc" id="L38">                .sameSite(&quot;Lax&quot;)</span>
+<span class="fc" id="L39">                .path(&quot;/&quot;)</span>
+<span class="fc" id="L40">                .maxAge(Duration.ofDays(1))</span>
+<span class="fc" id="L41">                .build();</span>
+<span class="fc" id="L42">        res.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());</span>
+
+<span class="fc" id="L44">        UserResp body = new UserResp(user.getId(), user.getName(), user.getEmail());</span>
+<span class="fc" id="L45">        return ResponseEntity.ok(body);</span>
+    }
+
+    @PostMapping(&quot;/logout&quot;)
+    public ResponseEntity&lt;Void&gt; logout(HttpServletResponse res) {
+<span class="fc" id="L50">        ResponseCookie cleared = ResponseCookie.from(&quot;jwt&quot;, &quot;&quot;)</span>
+<span class="fc" id="L51">                .httpOnly(true).secure(false).sameSite(&quot;Lax&quot;).path(&quot;/&quot;).maxAge(0).build();</span>
+<span class="fc" id="L52">        res.addHeader(HttpHeaders.SET_COOKIE, cleared.toString());</span>
+<span class="fc" id="L53">        return ResponseEntity.noContent().build();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

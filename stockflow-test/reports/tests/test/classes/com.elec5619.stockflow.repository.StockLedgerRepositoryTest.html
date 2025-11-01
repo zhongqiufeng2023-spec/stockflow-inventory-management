@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<meta http-equiv="x-ua-compatible" content="IE=edge"/>
+<title>Test results - StockLedgerRepositoryTest</title>
+<link href="../css/base-style.css" rel="stylesheet" type="text/css"/>
+<link href="../css/style.css" rel="stylesheet" type="text/css"/>
+<script src="../js/report.js" type="text/javascript"></script>
+</head>
+<body>
+<div id="content">
+<h1>StockLedgerRepositoryTest</h1>
+<div class="breadcrumbs">
+<a href="../index.html">all</a> &gt; 
+<a href="../packages/com.elec5619.stockflow.repository.html">com.elec5619.stockflow.repository</a> &gt; StockLedgerRepositoryTest</div>
+<div id="summary">
+<table>
+<tr>
+<td>
+<div class="summaryGroup">
+<table>
+<tr>
+<td>
+<div class="infoBox" id="tests">
+<div class="counter">1</div>
+<p>tests</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="failures">
+<div class="counter">0</div>
+<p>failures</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="ignored">
+<div class="counter">0</div>
+<p>ignored</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="duration">
+<div class="counter">0.020s</div>
+<p>duration</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</td>
+<td>
+<div class="infoBox success" id="successRate">
+<div class="percent">100%</div>
+<p>successful</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="tab-container">
+<ul class="tabLinks">
+<li>
+<a href="#">Tests</a>
+</li>
+<li>
+<a href="#">Standard output</a>
+</li>
+</ul>
+<div class="tab">
+<h2>Tests</h2>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Duration</th>
+<th>Result</th>
+</tr>
+</thead>
+<tr>
+<td class="success">saveAndExistsByRefOrderItem_ShouldWork()</td>
+<td class="success">0.020s</td>
+<td class="success">passed</td>
+</tr>
+</table>
+</div>
+<div class="tab">
+<h2>Standard output</h2>
+<span class="code">
+<pre>2025-11-01T01:40:57.980+11:00  INFO 25888 --- [stockflow] [    Test worker] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.elec5619.stockflow.repository.StockLedgerRepositoryTest]: StockLedgerRepositoryTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2025-11-01T01:40:57.989+11:00  INFO 25888 --- [stockflow] [    Test worker] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.elec5619.stockflow.StockflowApplication for test class com.elec5619.stockflow.repository.StockLedgerRepositoryTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.4)
+
+2025-11-01T01:40:58.005+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.r.StockLedgerRepositoryTest        : Starting StockLedgerRepositoryTest using Java 17.0.12 with PID 25888 (started by zhong in D:\git\ELEC5619-Group-2\stockflow)
+2025-11-01T01:40:58.006+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.r.StockLedgerRepositoryTest        : No active profile set, falling back to 1 default profile: &quot;default&quot;
+2025-11-01T01:40:58.100+11:00  INFO 25888 --- [stockflow] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2025-11-01T01:40:58.100+11:00  INFO 25888 --- [stockflow] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2025-11-01T01:40:58.141+11:00  INFO 25888 --- [stockflow] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 38 ms. Found 11 JPA repository interfaces.
+2025-11-01T01:40:58.190+11:00  INFO 25888 --- [stockflow] [    Test worker] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2025-11-01T01:40:58.193+11:00  INFO 25888 --- [stockflow] [    Test worker] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2025-11-01T01:40:58.204+11:00  INFO 25888 --- [stockflow] [    Test worker] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2025-11-01T01:40:58.205+11:00  INFO 25888 --- [stockflow] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-5 - Starting...
+2025-11-01T01:40:58.209+11:00  INFO 25888 --- [stockflow] [    Test worker] com.zaxxer.hikari.pool.HikariPool        : HikariPool-5 - Added connection conn40: url=jdbc:h2:mem:testdb5 user=POSTGRES
+2025-11-01T01:40:58.209+11:00  INFO 25888 --- [stockflow] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-5 - Start completed.
+2025-11-01T01:40:58.210+11:00  INFO 25888 --- [stockflow] [    Test worker] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-5)']
+	Database driver: undefined/unknown
+	Database version: 2.3.232
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2025-11-01T01:40:58.301+11:00  INFO 25888 --- [stockflow] [    Test worker] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+Hibernate: 
+    drop table if exists public.access cascade 
+Hibernate: 
+    drop table if exists public.tenant cascade 
+Hibernate: 
+    drop table if exists public.users cascade 
+Hibernate: 
+    drop table if exists inventory cascade 
+Hibernate: 
+    drop table if exists order_item cascade 
+Hibernate: 
+    drop table if exists order_status_history cascade 
+Hibernate: 
+    drop table if exists product cascade 
+Hibernate: 
+    drop table if exists sales_order cascade 
+Hibernate: 
+    drop table if exists stock_ledger cascade 
+Hibernate: 
+    create table public.access (
+        id bigint generated by default as identity,
+        tenant_id bigint not null,
+        u_id bigint not null,
+        version bigint,
+        role enum ('ADMIN','MEMBER','OWNER') not null,
+        primary key (id),
+        constraint uq_user_tenant unique (u_id, tenant_id)
+    )
+Hibernate: 
+    create table public.tenant (
+        id bigint generated by default as identity,
+        version bigint,
+        description varchar(255),
+        name varchar(255) not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table public.users (
+        id bigint generated by default as identity,
+        version bigint,
+        email varchar(255) not null,
+        hashed_password varchar(255) not null,
+        name varchar(255) not null,
+        primary key (id),
+        constraint uq_user_email unique (email)
+    )
+Hibernate: 
+    create table inventory (
+        reorder_point integer not null,
+        safety_level integer not null,
+        stock_amount integer not null,
+        version integer,
+        created_at timestamptz not null,
+        id bigint generated by default as identity,
+        product_id bigint not null unique,
+        updated_at timestamptz not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table order_item (
+        quantity integer not null,
+        unit_price numeric(12,2) not null,
+        id bigint generated by default as identity,
+        order_id bigint not null,
+        product_id bigint not null,
+        version bigint,
+        primary key (id)
+    )
+Hibernate: 
+    create table order_status_history (
+        created_at timestamp(6) with time zone not null,
+        created_by_id bigint not null,
+        id bigint generated by default as identity,
+        ref_order_id bigint not null,
+        to_status enum ('COMPLETED','IN_PROGRESS','NOT_STARTED') not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table product (
+        price numeric(12,2) not null,
+        id bigint generated by default as identity,
+        version bigint,
+        category varchar(255) not null,
+        name varchar(255) not null,
+        supplier varchar(255) not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table sales_order (
+        created_at timestamp(6) with time zone not null,
+        id bigint generated by default as identity,
+        updated_at timestamp(6) with time zone not null,
+        version bigint,
+        address varchar(255) not null,
+        status enum ('COMPLETED','IN_PROGRESS','NOT_STARTED') not null,
+        primary key (id)
+    )
+Hibernate: 
+    create table stock_ledger (
+        quantity_delta integer not null,
+        create_at timestamp(6) with time zone not null,
+        created_by_id bigint not null,
+        id bigint generated by default as identity,
+        inventory_id bigint not null,
+        ref_order_item_id bigint,
+        primary key (id)
+    )
+Hibernate: 
+    create index ix_order_item_order 
+       on order_item (order_id)
+Hibernate: 
+    create index ix_order_item_product_id 
+       on order_item (product_id)
+Hibernate: 
+    create index ix_osh_order 
+       on order_status_history (ref_order_id)
+Hibernate: 
+    create index ix_sl_inventory_id 
+       on stock_ledger (inventory_id)
+Hibernate: 
+    create index ix_sl_ref_item 
+       on stock_ledger (ref_order_item_id)
+Hibernate: 
+    alter table if exists public.access 
+       add constraint FK5esboujv0ht2qqffawaavs4dd 
+       foreign key (tenant_id) 
+       references public.tenant
+Hibernate: 
+    alter table if exists public.access 
+       add constraint FKflp6knsdre728k1dfbi7i2p9n 
+       foreign key (u_id) 
+       references public.users
+Hibernate: 
+    alter table if exists inventory 
+       add constraint FKp7gj4l80fx8v0uap3b2crjwp5 
+       foreign key (product_id) 
+       references product
+Hibernate: 
+    alter table if exists order_item 
+       add constraint FKka3kaut7gf0f8q27k2f95ab9a 
+       foreign key (order_id) 
+       references sales_order
+Hibernate: 
+    alter table if exists order_item 
+       add constraint FK551losx9j75ss5d6bfsqvijna 
+       foreign key (product_id) 
+       references product
+Hibernate: 
+    alter table if exists order_status_history 
+       add constraint FK8fi1c86fr1uu2xvusyqn7nm6c 
+       foreign key (ref_order_id) 
+       references sales_order
+Hibernate: 
+    alter table if exists order_status_history 
+       add constraint FKnlekbvj6j7gvlb0f96egdkxgv 
+       foreign key (created_by_id) 
+       references public.users
+Hibernate: 
+    alter table if exists stock_ledger 
+       add constraint FK2872bfhlryo9rcjx0uvye1e2u 
+       foreign key (created_by_id) 
+       references public.users
+Hibernate: 
+    alter table if exists stock_ledger 
+       add constraint FKh37ab2aig7rq2u43fy8nmcn94 
+       foreign key (inventory_id) 
+       references inventory
+Hibernate: 
+    alter table if exists stock_ledger 
+       add constraint FK96n1r4gwrodrer9r6fvg38ar3 
+       foreign key (ref_order_item_id) 
+       references order_item
+2025-11-01T01:40:58.323+11:00  INFO 25888 --- [stockflow] [    Test worker] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2025-11-01T01:40:58.454+11:00  INFO 25888 --- [stockflow] [    Test worker] c.e.s.r.StockLedgerRepositoryTest        : Started StockLedgerRepositoryTest in 0.463 seconds (process running for 20.149)
+Hibernate: 
+    insert 
+    into
+        product
+        (category, name, price, supplier, version, id) 
+    values
+        (?, ?, ?, ?, ?, default)
+Hibernate: 
+    insert 
+    into
+        inventory
+        (created_at, product_id, reorder_point, safety_level, stock_amount, updated_at, version, id) 
+    values
+        (?, ?, ?, ?, ?, ?, ?, default)
+Hibernate: 
+    insert 
+    into
+        sales_order
+        (address, created_at, status, updated_at, version, id) 
+    values
+        (?, ?, ?, ?, ?, default)
+Hibernate: 
+    insert 
+    into
+        order_item
+        (order_id, product_id, quantity, unit_price, version, id) 
+    values
+        (?, ?, ?, ?, ?, default)
+Hibernate: 
+    insert 
+    into
+        public.users
+        (email, hashed_password, name, version, id) 
+    values
+        (?, ?, ?, ?, default)
+Hibernate: 
+    insert 
+    into
+        stock_ledger
+        (create_at, created_by_id, quantity_delta, inventory_id, ref_order_item_id, id) 
+    values
+        (?, ?, ?, ?, ?, default)
+Hibernate: 
+    select
+        sl1_0.id 
+    from
+        stock_ledger sl1_0 
+    left join
+        order_item roi1_0 
+            on roi1_0.id=sl1_0.ref_order_item_id 
+    where
+        roi1_0.id=? 
+    fetch
+        first ? rows only
+</pre>
+</span>
+</div>
+</div>
+<div id="footer">
+<p>
+<div>
+<label class="hidden" id="label-for-line-wrapping-toggle" for="line-wrapping-toggle">Wrap lines
+<input id="line-wrapping-toggle" type="checkbox" autocomplete="off"/>
+</label>
+</div>Generated by 
+<a href="https://www.gradle.org">Gradle 8.14.3</a> at 2025年11月1日 上午1:41:02</p>
+</div>
+</div>
+</body>
+</html>

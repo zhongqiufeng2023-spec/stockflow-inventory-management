@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrderStatusHistoryServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.service.implemantation</a> &gt; <span class="el_source">OrderStatusHistoryServiceImpl.java</span></div><h1>OrderStatusHistoryServiceImpl.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.service.implemantation;
+
+import com.elec5619.stockflow.dto.OrderStatusHistoryResp;
+import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.entity.OrderStatusHistory;
+import com.elec5619.stockflow.entity.type.OrderStatus;
+import com.elec5619.stockflow.error.ResourceNotFoundException;
+import com.elec5619.stockflow.repository.OrderStatusHistoryRepository;
+import com.elec5619.stockflow.service.OrderStatusHistoryService;
+import com.elec5619.stockflow.tool.TenantContext;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class OrderStatusHistoryServiceImpl implements OrderStatusHistoryService {
+
+    private final OrderStatusHistoryRepository repo;
+
+    @Override
+    public Page&lt;OrderStatusHistoryResp&gt; search(Long tenantId, SearchReq req, Pageable pageable) {
+<span class="fc" id="L34">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L35" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L37">            Specification&lt;OrderStatusHistory&gt; spec = (root, query, cb) -&gt; {</span>
+<span class="fc" id="L38">                var orderJoin = root.join(&quot;order&quot;, JoinType.LEFT);</span>
+<span class="fc" id="L39">                var userJoin = root.join(&quot;user&quot;, JoinType.LEFT);</span>
+<span class="fc" id="L40">                Predicate p = cb.conjunction();</span>
+
+<span class="pc bpc" id="L42" title="3 of 6 branches missed.">                if (req != null &amp;&amp; req.filterModel() != null &amp;&amp; req.filterModel().items() != null) {</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">                    for (SearchReq.FilterItem f : req.filterModel().items()) {</span>
+<span class="pc bpc" id="L44" title="2 of 4 branches missed.">                        if (f == null || f.field() == null) continue;</span>
+<span class="fc" id="L45">                        String field = f.field().toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">                        String op = (f.operator() == null ? &quot;eq&quot; : f.operator()).toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L47">                        Object raw = f.value();</span>
+
+<span class="pc bpc" id="L49" title="3 of 7 branches missed.">                        Path&lt;?&gt; path = switch (field) {</span>
+<span class="fc" id="L50">                            case &quot;id&quot; -&gt; root.get(&quot;id&quot;);</span>
+<span class="fc" id="L51">                            case &quot;ref_order_id&quot;, &quot;order_id&quot; -&gt; orderJoin.get(&quot;id&quot;);</span>
+<span class="fc" id="L52">                            case &quot;to_status&quot; -&gt; root.get(&quot;toStatus&quot;);</span>
+<span class="nc" id="L53">                            case &quot;created_at&quot; -&gt; root.get(&quot;createdAt&quot;);</span>
+<span class="nc" id="L54">                            case &quot;created_by_id&quot; -&gt; userJoin.get(&quot;id&quot;);</span>
+<span class="fc" id="L55">                            case &quot;created_by_name&quot; -&gt; userJoin.get(&quot;name&quot;);</span>
+<span class="pc" id="L56">                            default -&gt; null;</span>
+                        };
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">                        if (path == null) continue;</span>
+
+<span class="fc" id="L60">                        Object v = coerceValue(path.getJavaType(), raw);</span>
+
+                        Predicate one;
+<span class="pc bpc" id="L63" title="7 of 10 branches missed.">                        switch (op) {</span>
+<span class="fc" id="L64">                            case &quot;eq&quot; -&gt; one = cb.equal(path, v);</span>
+<span class="nc" id="L65">                            case &quot;ne&quot; -&gt; one = cb.notEqual(path, v);</span>
+<span class="fc" id="L66">                            case &quot;gt&quot; -&gt; one = cb.greaterThan((Path&lt;Comparable&gt;) path, (Comparable) v);</span>
+<span class="nc" id="L67">                            case &quot;lt&quot; -&gt; one = cb.lessThan((Path&lt;Comparable&gt;) path, (Comparable) v);</span>
+<span class="nc" id="L68">                            case &quot;gte&quot; -&gt; one = cb.greaterThanOrEqualTo((Path&lt;Comparable&gt;) path, (Comparable) v);</span>
+<span class="nc" id="L69">                            case &quot;lte&quot; -&gt; one = cb.lessThanOrEqualTo((Path&lt;Comparable&gt;) path, (Comparable) v);</span>
+                            case &quot;contains&quot;, &quot;like&quot; -&gt; {
+<span class="fc" id="L71">                                var s = cb.lower(path.as(String.class));</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">                                String sv = &quot;%&quot; + String.valueOf(v == null ? &quot;&quot; : v).toLowerCase(Locale.ROOT) + &quot;%&quot;;</span>
+<span class="fc" id="L73">                                one = cb.like(s, sv);</span>
+<span class="fc" id="L74">                            }</span>
+                            case &quot;startswith&quot; -&gt; {
+<span class="nc" id="L76">                                var s = cb.lower(path.as(String.class));</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                                String sv = String.valueOf(v == null ? &quot;&quot; : v).toLowerCase(Locale.ROOT) + &quot;%&quot;;</span>
+<span class="nc" id="L78">                                one = cb.like(s, sv);</span>
+<span class="nc" id="L79">                            }</span>
+                            case &quot;endswith&quot; -&gt; {
+<span class="nc" id="L81">                                var s = cb.lower(path.as(String.class));</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">                                String sv = &quot;%&quot; + String.valueOf(v == null ? &quot;&quot; : v).toLowerCase(Locale.ROOT);</span>
+<span class="nc" id="L83">                                one = cb.like(s, sv);</span>
+<span class="nc" id="L84">                            }</span>
+<span class="nc" id="L85">                            default -&gt; one = cb.conjunction();</span>
+                        }
+<span class="fc" id="L87">                        p = cb.and(p, one);</span>
+<span class="fc" id="L88">                    }</span>
+                }
+
+<span class="pc bpc" id="L91" title="3 of 6 branches missed.">                if (req != null &amp;&amp; req.filterModel() != null &amp;&amp; req.filterModel().quickFilterValues() != null) {</span>
+<span class="fc" id="L92">                    var ors = new ArrayList&lt;Predicate&gt;();</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">                    for (String t : req.filterModel().quickFilterValues()) {</span>
+<span class="pc bpc" id="L94" title="2 of 4 branches missed.">                        if (t == null || t.isBlank()) continue;</span>
+<span class="fc" id="L95">                        String token = t.trim().toLowerCase(Locale.ROOT);</span>
+                        try {
+<span class="fc" id="L97">                            long oid = Long.parseLong(token);</span>
+<span class="fc" id="L98">                            ors.add(cb.equal(orderJoin.get(&quot;id&quot;), oid));</span>
+<span class="fc" id="L99">                        } catch (NumberFormatException ignore) {}</span>
+                        try {
+<span class="fc" id="L101">                            var st = OrderStatus.valueOf(token.toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L102">                            ors.add(cb.equal(root.get(&quot;toStatus&quot;), st));</span>
+<span class="fc" id="L103">                        } catch (Exception ignore) {}</span>
+<span class="fc" id="L104">                        ors.add(cb.like(cb.lower(userJoin.get(&quot;name&quot;)), &quot;%&quot; + token + &quot;%&quot;));</span>
+<span class="fc" id="L105">                    }</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                    if (!ors.isEmpty()) p = cb.and(p, cb.or(ors.toArray(Predicate[]::new)));</span>
+                }
+
+<span class="fc" id="L109">                return p;</span>
+            };
+
+<span class="fc" id="L112">            Page&lt;OrderStatusHistory&gt; page = repo.findAll(spec, pageable);</span>
+<span class="fc" id="L113">            return page.map(OrderStatusHistoryResp::fromEntity);</span>
+        } finally {
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    public OrderStatusHistoryResp getOne(Long tenantId, Long id) {
+<span class="fc" id="L121">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L124">            OrderStatusHistory e = repo.findById(id)</span>
+<span class="fc" id="L125">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;History&quot;, id));</span>
+<span class="fc" id="L126">            return OrderStatusHistoryResp.fromEntity(e);</span>
+        } finally {
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @SuppressWarnings({ &quot;rawtypes&quot;, &quot;unchecked&quot; })
+    private static Object coerceValue(Class&lt;?&gt; target, Object raw) {
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        if (raw == null) return null;</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (target.isInstance(raw)) return raw;</span>
+<span class="fc" id="L136">        String s = String.valueOf(raw).trim();</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        if (s.isEmpty()) return null;</span>
+        try {
+<span class="fc bfc" id="L139" title="All 2 branches covered.">            if (target == Long.class) return Long.valueOf(s);</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">            if (target == Integer.class) return Integer.valueOf(s);</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">            if (target == String.class) return s;</span>
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">            if (target == Instant.class) return Instant.parse(s);</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">            if (target.isEnum()) {</span>
+<span class="fc" id="L144">                return Enum.valueOf((Class&lt;Enum&gt;) target.asSubclass(Enum.class), s.toUpperCase(Locale.ROOT));</span>
+            }
+<span class="nc" id="L146">        } catch (Exception ignore) {}</span>
+<span class="nc" id="L147">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
