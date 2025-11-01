@@ -72,22 +72,25 @@ A full-stack multi-tenant inventory and order management demo using React + MUI 
 
 - **Order CRUD Page**：The order module provides complete functions for adding, deleting, modifying and querying.
 - **Inventory & Stock Ledger CRUD Page**：Inventory and ledger management, supporting the recording of goods inbound, outbound and inventory changes.
-- **Dashboard Function**：The system dashboard integrates and displays key indicators such as inventory, orders, and tenants.
 
-### 2.4 Architecture & Quality
+### 2.4 Dashboard Function
 
-- **Redis cache layer**: Enhance access performance and reduce database load; It can automatically downgrade when Redis is unavailable.
-- **Docker environment**: Standardized local and CI build environments.
-- **CI + Jacoco Test Coverage Report**: Automatically generate test coverage reports (threshold 85%).
-- **Integration testing**: Covering tenant authentication, API error handling, and authorization mechanisms.
-- **Database multi-tenant isolation**: Based on `spring.jpa.properties.hibernate.multiTenancy=SCHEMA` implement an independent data table structure for different tenants.
+- **Frontend Components**
+  - **Date Picker**: Month/year selection with real-time sync.
+  - **Order Charts**: Line chart (daily counts) + Bar chart (monthly values).
+  - **Stock Table**: 7-column grid with sparkline charts for daily sales.
+  - **Status Pie Chart**: Inventory distribution (Adequate / Normal / Shortage).
+  - **Key UX**: Real-time updates when month changes; responsive design; interactive tooltips/highlights; status color coding.
+- **Backend Support**: 4 analytics endpoints (date update / order series / order values / stock status), all multi-tenant with RBAC and dynamic SQL aggregation.
 
-### 2.5 Frontend UI
+### 2.5 Agent : Intelligent Stock Assistant
 
-- **React + MUI Componentized interface**: Unified design language and style standards.
-- **Profile Page / Team Page**：Personal and team information page.
-- **Use Case Diagram & UI Design**：It includes system use case diagrams and interaction prototypes.
-- **Data binding and API integration**: All CRUD pages invoke the Spring Boot REST API through Axios; Support cross-domain requests carrying cookies.
+- **Frontend**: `AgentPage`（message bubbles with timestamps, Enter to send / Shift+Enter newline, clear conversation）.
+- **APIs**（tenant-scoped, requires login & ≥ MEMBER）:
+  `POST /api/tenants/{tenantId}/agent/chat` → `{ reply }`
+  `GET /api/tenants/{tenantId}/agent/conversation` → history
+  `POST /api/tenants/{tenantId}/agent/clear` → clear
+- **Memory**: Redis-backed chat memory（window 30, TTL 7d），Isolate by  `tenantId:userId `; The built-in tool can list products/inventory/orders and obtain the current time. **(Requires GPT API key configured)**.
 
 ---
 
@@ -106,15 +109,19 @@ Make sure the following software is installed:
 | Redis | 7+ | Cache service |
 
 ---
+
 ### 3.2 Start the database (PostgreSQL & Redis)
+
 ---
 
 **Default configuration of PostgreSQL：**
-`username: postgres`
-`password: surf`
-`database: stockflow`
-`port: 5432`
 
+```text
+username: postgres
+password: surf
+database: stockflow
+port: 5432
+```
 If the database has not been created locally, please execute it first：
 
 ```sql
@@ -128,28 +135,61 @@ If installed, the local default port is 6379 and no additional configuration is 
 
 **Method One: Use an IDE (Recommended)**
 
-1. Open the backend folder of the project（`backend/`）
-2. Find the main class file and right click on it → Run ` StockflowApplication`
-3. Spring Boot starts automatically on port `8080`
+1. Open the backend folder of the project（`backend`）.
+2. Find the main class file and right click on it → Run ` StockflowApplication`.
+3. Spring Boot starts automatically on port `8080`.
 
-It can be accessed after successful operation：` http://localhost:8080`
+It can be accessed after successful operation：` http://localhost:8080`.
+
+**3.3.1 Configure GPT (LangChain4j)**
+
+Add GPT token before starting the backend. Can do it in either way:
+
+**Option A: Edit `application.properties`**
+
+```properties
+# OpenAI settings
+langchain4j.open-ai.chat-model.base-url=https://api.openai.com/v1
+langchain4j.open-ai.chat-model.model-name=gpt-5
+langchain4j.open-ai.chat-model.api-key=YOUR_OPENAI_API_KEY
+```
+
+**Option B: Set environment variables**
+
+* macOS / Linux (bash/zsh):
+
+```
+export LANGCHAIN4J_OPEN_AI_CHAT_MODEL_BASE_URL="https://api.openai.com/v1"
+export LANGCHAIN4J_OPEN_AI_CHAT_MODEL_MODEL_NAME="gpt-5"
+export LANGCHAIN4J_OPEN_AI_CHAT_MODEL_API_KEY="YOUR_OPENAI_API_KEY"
+```
+
+* Windows PowerShell:
+
+```
+$env:LANGCHAIN4J_OPEN_AI_CHAT_MODEL_BASE_URL="https://api.openai.com/v1"
+$env:LANGCHAIN4J_OPEN_AI_CHAT_MODEL_MODEL_NAME="gpt-5"
+$env:LANGCHAIN4J_OPEN_AI_CHAT_MODEL_API_KEY="YOUR_OPENAI_API_KEY"
+```
+
+ After setting the key, (re)start the backend (Section 3.3).
 
 ### 3.4 Run the frontend (React)
 
-**Step**
+**Steps**
 `cd stockflow-web`
 `npm install`
 `npm start`
-After the startup is complete, visit : `http://localhost:3000`
-By default, the frontend will request the backend interface ：`http://localhost:8080`
-If the ports are different, they can be configured in the `stockflow-web/.env` file：`REACT_APP_API_BASE_URL=http://localhost:8080`
+After the startup is complete, visit : `http://localhost:3000`.
+By default, the frontend will request the backend interface ：`http://localhost:8080`.
+If the ports are different, they can be configured in the `stockflow-web/.env` file：`REACT_APP_API_BASE_URL=http://localhost:8080`.
 
 ### 3.5 Run result
 
 When both ends are started:
 
-* The frontend interface should be able to load the login page normally
-* Registration/login will invoke the backend JWT API
-* Log in successfully to Dashboard
+* The frontend interface should be able to load the login page normally.
+* Registration/login will invoke the backend JWT API.
+* Log in successfully to Dashboard.
 * The CRUD function can be accessed on the product, inventory and order pages.
 * Error prompts are uniformly returned by the global error handler.
