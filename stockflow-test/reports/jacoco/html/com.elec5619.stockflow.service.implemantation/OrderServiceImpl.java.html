@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrderServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.service.implemantation</a> &gt; <span class="el_source">OrderServiceImpl.java</span></div><h1>OrderServiceImpl.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.service.implemantation;
+
+import com.elec5619.stockflow.dto.CreateOrderReq;
+import com.elec5619.stockflow.dto.OrderResp;
+import com.elec5619.stockflow.dto.PagedResult;
+import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.entity.*;
+import com.elec5619.stockflow.entity.type.OrderStatus;
+import com.elec5619.stockflow.error.BadCredentialsException;
+import com.elec5619.stockflow.error.OrderStateException;
+import com.elec5619.stockflow.error.ResourceNotFoundException;
+import com.elec5619.stockflow.error.ValidationException;
+import com.elec5619.stockflow.error.InsufficientStockException;
+import com.elec5619.stockflow.repository.*;
+import com.elec5619.stockflow.service.OrderService;
+import com.elec5619.stockflow.tool.TenantContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class OrderServiceImpl implements OrderService {
+
+    private final SalesOrderRepository orderRepo;
+    private final OrderItemRepository orderItemRepo;
+    private final OrderStatusHistoryRepository oshRepo;
+    private final ProductRepository productRepo;
+    private final InventoryRepository inventoryRepo;
+    private final StockLedgerRepository ledgerRepo;
+
+    @PersistenceContext
+    private EntityManager em;
+
+    private static OrderResp toResp(SalesOrder o, List&lt;OrderItem&gt; items) {
+<span class="fc" id="L50">        var list = new ArrayList&lt;OrderResp.Item&gt;();</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        for (OrderItem it : items) {</span>
+<span class="fc" id="L52">            list.add(new OrderResp.Item(</span>
+<span class="fc" id="L53">                    it.getId(),</span>
+<span class="fc" id="L54">                    it.getProduct().getId(),</span>
+<span class="fc" id="L55">                    it.getProduct().getName(),</span>
+<span class="fc" id="L56">                    it.getQuantity(),</span>
+<span class="fc" id="L57">                    it.getUnitPrice()</span>
+            ));
+<span class="fc" id="L59">        }</span>
+<span class="fc" id="L60">        return new OrderResp(o.getId(), o.getStatus(), o.getAddress(), o.getCreatedAt(), o.getUpdatedAt(), list);</span>
+    }
+
+    private List&lt;OrderItem&gt; loadItems(SalesOrder o) {
+<span class="fc" id="L64">        return orderItemRepo.findByOrder_Id(o.getId());</span>
+    }
+
+    @Override
+    public PagedResult&lt;OrderResp&gt; search(Long tenantId, SearchReq req, Pageable pageable) {
+<span class="fc" id="L69">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L70" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="pc" id="L72">            Specification&lt;SalesOrder&gt; spec = (root, query, cb) -&gt; cb.conjunction();</span>
+
+<span class="pc bpc" id="L74" title="1 of 6 branches missed.">            if (req != null &amp;&amp; req.filterModel() != null &amp;&amp; req.filterModel().items() != null) {</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                for (SearchReq.FilterItem f : req.filterModel().items()) {</span>
+<span class="pc bpc" id="L76" title="1 of 4 branches missed.">                    if (f == null || f.field() == null) continue;</span>
+<span class="fc" id="L77">                    String field = f.field();</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">                    String op = (f.operator() == null ? &quot;eq&quot; : f.operator()).toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L79">                    Object raw = f.value();</span>
+
+<span class="fc" id="L81">                    spec = spec.and((root1, query1, cb1) -&gt; {</span>
+<span class="nc bnc" id="L82" title="All 6 branches missed.">                        Path&lt;?&gt; path = switch (field) {</span>
+<span class="nc" id="L83">                            case &quot;id&quot; -&gt; root1.get(&quot;id&quot;);</span>
+<span class="nc" id="L84">                            case &quot;status&quot; -&gt; root1.get(&quot;status&quot;);</span>
+<span class="nc" id="L85">                            case &quot;address&quot; -&gt; root1.get(&quot;address&quot;);</span>
+<span class="nc" id="L86">                            case &quot;created_at&quot;, &quot;createdAt&quot; -&gt; root1.get(&quot;createdAt&quot;);</span>
+<span class="nc" id="L87">                            case &quot;updated_at&quot;, &quot;updatedAt&quot; -&gt; root1.get(&quot;updatedAt&quot;);</span>
+<span class="nc" id="L88">                            default -&gt; null;</span>
+                        };
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                        if (path == null) return cb1.conjunction();</span>
+<span class="nc" id="L91">                        Object v = coerceValue(path.getJavaType(), raw);</span>
+<span class="nc bnc" id="L92" title="All 11 branches missed.">                        return switch (op) {</span>
+<span class="nc" id="L93">                            case &quot;eq&quot;, &quot;=&quot; -&gt; cb1.equal(path, v);</span>
+<span class="nc" id="L94">                            case &quot;ne&quot;, &quot;!=&quot; -&gt; cb1.notEqual(path, v);</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">                            case &quot;gt&quot;, &quot;&gt;&quot; -&gt; (Comparable.class.isAssignableFrom(path.getJavaType()))</span>
+<span class="nc" id="L96">                                    ? cb1.greaterThan((Expression&lt;? extends Comparable&gt;) path, (Comparable) v)</span>
+<span class="nc" id="L97">                                    : cb1.conjunction();</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                            case &quot;lt&quot;, &quot;&lt;&quot; -&gt; (Comparable.class.isAssignableFrom(path.getJavaType()))</span>
+<span class="nc" id="L99">                                    ? cb1.lessThan((Expression&lt;? extends Comparable&gt;) path, (Comparable) v)</span>
+<span class="nc" id="L100">                                    : cb1.conjunction();</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                            case &quot;gte&quot;, &quot;&gt;=&quot; -&gt; (Comparable.class.isAssignableFrom(path.getJavaType()))</span>
+<span class="nc" id="L102">                                    ? cb1.greaterThanOrEqualTo((Expression&lt;? extends Comparable&gt;) path, (Comparable) v)</span>
+<span class="nc" id="L103">                                    : cb1.conjunction();</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                            case &quot;lte&quot;, &quot;&lt;=&quot; -&gt; (Comparable.class.isAssignableFrom(path.getJavaType()))</span>
+<span class="nc" id="L105">                                    ? cb1.lessThanOrEqualTo((Expression&lt;? extends Comparable&gt;) path, (Comparable) v)</span>
+<span class="nc" id="L106">                                    : cb1.conjunction();</span>
+                            case &quot;in&quot;, &quot;isin&quot; -&gt; {
+                                @SuppressWarnings(&quot;unchecked&quot;)
+<span class="nc" id="L109">                                Expression&lt;Object&gt; expr = (Expression&lt;Object&gt;) path;</span>
+<span class="nc" id="L110">                                var in = cb1.in(expr);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">                                if (v instanceof Collection&lt;?&gt; col) {</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                                    for (Object e : col) {</span>
+<span class="nc" id="L113">                                        in.value(e);</span>
+<span class="nc" id="L114">                                    }</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">                                } else if (v != null) {</span>
+<span class="nc" id="L116">                                    in.value(v);</span>
+                                }
+<span class="nc" id="L118">                                yield in;</span>
+                            }
+                            case &quot;like&quot;, &quot;contains&quot;, &quot;startswith&quot;, &quot;endswith&quot; -&gt; {
+<span class="nc" id="L121">                                Expression&lt;String&gt; s = cb1.lower(path.as(String.class));</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                                String sv = String.valueOf(v == null ? &quot;&quot; : v).toLowerCase(Locale.ROOT);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">                                if (&quot;startswith&quot;.equals(op)) sv = sv + &quot;%&quot;;</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">                                else if (&quot;endswith&quot;.equals(op)) sv = &quot;%&quot; + sv;</span>
+<span class="nc" id="L125">                                else sv = &quot;%&quot; + sv + &quot;%&quot;;</span>
+<span class="nc" id="L126">                                yield cb1.like(s, sv);</span>
+                            }
+<span class="nc" id="L128">                            case &quot;isnull&quot;, &quot;is_empty&quot; -&gt; cb1.isNull(path);</span>
+<span class="nc" id="L129">                            case &quot;notnull&quot;, &quot;is_not_empty&quot; -&gt; cb1.isNotNull(path);</span>
+<span class="nc" id="L130">                            default -&gt; cb1.conjunction();</span>
+                        };
+                    });
+<span class="fc" id="L133">                }</span>
+            }
+
+<span class="pc bpc" id="L136" title="1 of 6 branches missed.">            if (req != null &amp;&amp; req.filterModel() != null &amp;&amp; req.filterModel().quickFilterValues() != null) {</span>
+<span class="fc" id="L137">                List&lt;String&gt; tokens = req.filterModel().quickFilterValues().stream()</span>
+<span class="pc bpc" id="L138" title="1 of 4 branches missed.">                        .filter(s -&gt; s != null &amp;&amp; !s.isBlank())</span>
+<span class="fc" id="L139">                        .map(String::trim)</span>
+<span class="fc" id="L140">                        .toList();</span>
+
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                if (!tokens.isEmpty()) {</span>
+<span class="fc" id="L143">                    spec = spec.and((root1, query1, cb1) -&gt; {</span>
+<span class="nc" id="L144">                        List&lt;Predicate&gt; ors = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                        for (String t : tokens) {</span>
+<span class="nc" id="L146">                            try { ors.add(cb1.equal(root1.get(&quot;id&quot;), Long.parseLong(t))); } catch (NumberFormatException ignore) {}</span>
+<span class="nc" id="L147">                            ors.add(cb1.like(cb1.lower(root1.get(&quot;address&quot;)), &quot;%&quot; + t.toLowerCase(Locale.ROOT) + &quot;%&quot;));</span>
+<span class="nc" id="L148">                            try { ors.add(cb1.equal(root1.get(&quot;status&quot;), OrderStatus.valueOf(t.toUpperCase(Locale.ROOT)))); }</span>
+<span class="nc" id="L149">                            catch (Exception ignore) {}</span>
+<span class="nc" id="L150">                        }</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">                        return ors.isEmpty() ? cb1.conjunction() : cb1.or(ors.toArray(new Predicate[0]));</span>
+                    });
+                }
+            }
+
+<span class="fc" id="L156">            Page&lt;SalesOrder&gt; page = orderRepo.findAll(spec, pageable);</span>
+
+<span class="fc" id="L158">            List&lt;Long&gt; ids = page.getContent().stream().map(SalesOrder::getId).toList();</span>
+<span class="fc" id="L159">            Map&lt;Long, List&lt;OrderItem&gt;&gt; itemsByOrder = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">            if (!ids.isEmpty()) {</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                for (OrderItem it : orderItemRepo.findAllByOrderIdInFetchProduct(ids)) {</span>
+<span class="fc" id="L162">                    itemsByOrder.computeIfAbsent(it.getOrder().getId(), k -&gt; new ArrayList&lt;&gt;()).add(it);</span>
+<span class="fc" id="L163">                }</span>
+            }
+
+<span class="fc" id="L166">            List&lt;OrderResp&gt; rows = page.getContent().stream()</span>
+<span class="fc" id="L167">                    .map(o -&gt; toResp(o, itemsByOrder.getOrDefault(o.getId(), List.of())))</span>
+<span class="fc" id="L168">                    .collect(Collectors.toList());</span>
+
+<span class="fc" id="L170">            return new PagedResult&lt;&gt;(rows, page.getTotalElements());</span>
+        } finally {
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    public OrderResp getOne(Long tenantId, Long id) {
+<span class="fc" id="L178">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L179" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L181">            SalesOrder o = orderRepo.findById(id)</span>
+<span class="fc" id="L182">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order&quot;, id));</span>
+<span class="fc" id="L183">            return toResp(o, loadItems(o));</span>
+        } finally {
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public OrderResp createDraft(CreateOrderReq req, Long userId) {
+<span class="fc" id="L192">        Long tenantId = currentTenantId();</span>
+<span class="fc" id="L193">        TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L195">            SalesOrder o = new SalesOrder();</span>
+<span class="fc" id="L196">            o.setStatus(OrderStatus.NOT_STARTED);</span>
+<span class="fc" id="L197">            o.setAddress(req.address().trim());</span>
+<span class="fc" id="L198">            o = orderRepo.save(o);</span>
+
+<span class="fc" id="L200">            List&lt;OrderItem&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">            for (CreateOrderReq.Item it : req.items()) {</span>
+<span class="fc" id="L202">                Product p = productRepo.findById(it.productId())</span>
+<span class="fc" id="L203">                        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Product&quot;, it.productId()));</span>
+<span class="fc" id="L204">                OrderItem oi = new OrderItem();</span>
+<span class="fc" id="L205">                oi.setOrder(o);</span>
+<span class="fc" id="L206">                oi.setProduct(p);</span>
+<span class="fc" id="L207">                oi.setQuantity(it.quantity());</span>
+<span class="fc" id="L208">                oi.setUnitPrice(p.getPrice());</span>
+<span class="fc" id="L209">                items.add(orderItemRepo.save(oi));</span>
+<span class="fc" id="L210">            }</span>
+
+<span class="fc" id="L212">            writeStatusHistory(o, userId, OrderStatus.NOT_STARTED);</span>
+<span class="fc" id="L213">            return toResp(o, items);</span>
+        } finally {
+<span class="fc" id="L215">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public OrderResp submit(Long orderId, Long userId) {
+<span class="fc" id="L222">        Long tenantId = currentTenantId();</span>
+<span class="fc" id="L223">        TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L225">            SalesOrder o = orderRepo.findById(orderId)</span>
+<span class="fc" id="L226">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order&quot;, orderId));</span>
+
+<span class="fc bfc" id="L228" title="All 2 branches covered.">            if (o.getStatus() != OrderStatus.NOT_STARTED) {</span>
+<span class="fc" id="L229">                throw new OrderStateException(&quot;Only NOT_STARTED order can be submitted&quot;);</span>
+            }
+
+<span class="fc" id="L232">            o.setStatus(OrderStatus.IN_PROGRESS);</span>
+<span class="fc" id="L233">            orderRepo.save(o);</span>
+<span class="fc" id="L234">            writeStatusHistory(o, userId, OrderStatus.IN_PROGRESS);</span>
+<span class="fc" id="L235">            return toResp(o, loadItems(o));</span>
+        } finally {
+<span class="fc" id="L237">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public OrderResp complete(Long orderId, Long userId) {
+<span class="fc" id="L244">        Long tenantId = currentTenantId();</span>
+<span class="fc" id="L245">        TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L247">            SalesOrder o = orderRepo.findById(orderId)</span>
+<span class="pc" id="L248">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order&quot;, orderId));</span>
+
+<span class="fc bfc" id="L250" title="All 2 branches covered.">            if (o.getStatus() != OrderStatus.IN_PROGRESS) {</span>
+<span class="fc" id="L251">                throw new OrderStateException(&quot;Only IN_PROGRESS order can be completed&quot;);</span>
+            }
+
+<span class="fc bfc" id="L254" title="All 2 branches covered.">            Long uid = (userId != null) ? userId : currentUserIdOrNull();</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">            if (uid == null) throw new BadCredentialsException();</span>
+
+<span class="fc" id="L257">            List&lt;OrderItem&gt; items = orderItemRepo.findByOrder_Id(orderId);</span>
+
+<span class="fc bfc" id="L259" title="All 2 branches covered.">            for (OrderItem it : items) {</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">                if (ledgerRepo.existsByRefOrderItem_Id(it.getId())) {</span>
+<span class="fc" id="L261">                    continue;</span>
+                }
+<span class="fc" id="L263">                Inventory inv = inventoryRepo.findForUpdateByProductId(it.getProduct().getId())</span>
+<span class="pc" id="L264">                        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Inventory for product &quot; + it.getProduct().getId()));</span>
+
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">                int cur = inv.getStockAmount() == null ? 0 : inv.getStockAmount();</span>
+<span class="fc" id="L267">                int next = cur - it.getQuantity();</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">                if (next &lt; 0) {</span>
+<span class="fc" id="L269">                    throw new InsufficientStockException(it.getProduct().getId());</span>
+                }
+<span class="fc" id="L271">                inv.setStockAmount(next);</span>
+<span class="fc" id="L272">                inventoryRepo.save(inv);</span>
+
+<span class="fc" id="L274">                StockLedger sl = new StockLedger();</span>
+<span class="fc" id="L275">                sl.setRefInventory(inv);</span>
+<span class="fc" id="L276">                sl.setRefOrderItem(it);</span>
+<span class="fc" id="L277">                sl.setQuantityDelta(-it.getQuantity());</span>
+<span class="fc" id="L278">                sl.setCreatedBy(em.getReference(User.class, uid));</span>
+<span class="fc" id="L279">                ledgerRepo.save(sl);</span>
+<span class="fc" id="L280">            }</span>
+
+<span class="fc" id="L282">            o.setStatus(OrderStatus.COMPLETED);</span>
+<span class="fc" id="L283">            orderRepo.save(o);</span>
+<span class="fc" id="L284">            writeStatusHistory(o, uid, OrderStatus.COMPLETED);</span>
+<span class="fc" id="L285">            return toResp(o, items);</span>
+        } finally {
+<span class="fc" id="L287">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public OrderResp cancel(Long orderId, Long userId) {
+<span class="fc" id="L294">        Long tenantId = currentTenantId();</span>
+<span class="fc" id="L295">        TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L297">            SalesOrder o = orderRepo.findById(orderId)</span>
+<span class="pc" id="L298">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order&quot;, orderId));</span>
+
+<span class="fc bfc" id="L300" title="All 2 branches covered.">            if (o.getStatus() != OrderStatus.IN_PROGRESS) {</span>
+<span class="fc" id="L301">                throw new OrderStateException(&quot;Only IN_PROGRESS order can be cancelled to NOT_STARTED&quot;);</span>
+            }
+
+<span class="fc" id="L304">            o.setStatus(OrderStatus.NOT_STARTED);</span>
+<span class="fc" id="L305">            orderRepo.save(o);</span>
+<span class="fc" id="L306">            writeStatusHistory(o, userId, OrderStatus.NOT_STARTED);</span>
+<span class="fc" id="L307">            return toResp(o, loadItems(o));</span>
+        } finally {
+<span class="fc" id="L309">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public OrderResp update(Long orderId, CreateOrderReq req, Long userId) {
+<span class="fc" id="L316">        Long tenantId = currentTenantId();</span>
+<span class="fc" id="L317">        TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L319">            SalesOrder o = orderRepo.findById(orderId)</span>
+<span class="pc" id="L320">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order&quot;, orderId));</span>
+
+<span class="fc bfc" id="L322" title="All 2 branches covered.">            if (o.getStatus() != OrderStatus.NOT_STARTED) {</span>
+<span class="fc bfc" id="L323" title="All 4 branches covered.">                if (req.items() != null &amp;&amp; !req.items().isEmpty()) {</span>
+<span class="fc" id="L324">                    throw new OrderStateException(&quot;Only NOT_STARTED order can edit items/address&quot;);</span>
+                }
+            } else {
+<span class="fc" id="L327">                o.setAddress(req.address().trim());</span>
+<span class="fc" id="L328">                o.setUpdatedAt(Instant.now());</span>
+<span class="fc" id="L329">                orderRepo.save(o);</span>
+
+<span class="fc" id="L331">                orderItemRepo.deleteByOrder_Id(orderId);</span>
+<span class="fc" id="L332">                List&lt;OrderItem&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L333" title="All 2 branches covered.">                for (CreateOrderReq.Item it : req.items()) {</span>
+<span class="fc" id="L334">                    Product p = productRepo.findById(it.productId())</span>
+<span class="pc" id="L335">                            .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Product&quot;, it.productId()));</span>
+<span class="fc" id="L336">                    OrderItem oi = new OrderItem();</span>
+<span class="fc" id="L337">                    oi.setOrder(o);</span>
+<span class="fc" id="L338">                    oi.setProduct(p);</span>
+<span class="fc" id="L339">                    oi.setQuantity(it.quantity());</span>
+<span class="fc" id="L340">                    oi.setUnitPrice(p.getPrice());</span>
+<span class="fc" id="L341">                    items.add(orderItemRepo.save(oi));</span>
+<span class="fc" id="L342">                }</span>
+            }
+
+<span class="fc bfc" id="L345" title="All 2 branches covered.">            if (req.status() != null) {</span>
+<span class="fc" id="L346">                OrderStatus cur = o.getStatus();</span>
+                OrderStatus to;
+<span class="fc" id="L348">                try { to = OrderStatus.valueOf(req.status().toUpperCase(Locale.ROOT)); }</span>
+<span class="fc" id="L349">                catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L350">                    throw new ValidationException(&quot;Invalid status: &quot; + req.status());</span>
+<span class="fc" id="L351">                }</span>
+
+<span class="fc bfc" id="L353" title="All 2 branches covered.">                if (to != cur) {</span>
+<span class="fc bfc" id="L354" title="All 4 branches covered.">                    if (cur == OrderStatus.NOT_STARTED &amp;&amp; to == OrderStatus.IN_PROGRESS) {</span>
+<span class="fc" id="L355">                        return submit(orderId, userId);</span>
+<span class="pc bpc" id="L356" title="1 of 4 branches missed.">                    } else if (cur == OrderStatus.IN_PROGRESS &amp;&amp; to == OrderStatus.COMPLETED) {</span>
+<span class="fc" id="L357">                        return complete(orderId, userId);</span>
+<span class="pc bpc" id="L358" title="3 of 4 branches missed.">                    } else if (cur == OrderStatus.IN_PROGRESS &amp;&amp; to == OrderStatus.NOT_STARTED) {</span>
+<span class="nc" id="L359">                        return cancel(orderId, userId);</span>
+<span class="pc bpc" id="L360" title="1 of 4 branches missed.">                    } else if (cur == OrderStatus.NOT_STARTED &amp;&amp; to == OrderStatus.COMPLETED) {</span>
+<span class="fc" id="L361">                        throw new OrderStateException(&quot;Unsupported transition: NOT_STARTED -&gt; COMPLETED&quot;);</span>
+                    } else {
+<span class="fc" id="L363">                        throw new OrderStateException(&quot;Unsupported transition: &quot; + cur + &quot; -&gt; &quot; + to);</span>
+                    }
+                }
+            }
+<span class="fc" id="L367">            return toResp(o, loadItems(o));</span>
+        } finally {
+<span class="fc" id="L369">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long orderId, Long userId) {
+<span class="fc" id="L376">        Long tenantId = currentTenantId();</span>
+<span class="fc" id="L377">        TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L379">            SalesOrder o = orderRepo.findById(orderId)</span>
+<span class="fc" id="L380">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order&quot;, orderId));</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">            if (o.getStatus() != OrderStatus.NOT_STARTED) {</span>
+<span class="fc" id="L382">                throw new OrderStateException(&quot;Only NOT_STARTED order can be deleted&quot;);</span>
+            }
+<span class="fc" id="L384">            orderItemRepo.deleteByOrder_Id(orderId);</span>
+<span class="fc" id="L385">            orderRepo.delete(o);</span>
+        } finally {
+<span class="fc" id="L387">            TenantContext.clear();</span>
+        }
+<span class="fc" id="L389">    }</span>
+
+    @Override
+    public List&lt;OrderResp&gt; listAll(Long tenantId) {
+<span class="fc" id="L393">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc" id="L395">            List&lt;SalesOrder&gt; orders = orderRepo.findAll(Sort.by(Sort.Order.desc(&quot;id&quot;)));</span>
+<span class="fc" id="L396">            return orders.stream()</span>
+<span class="fc" id="L397">                    .map(OrderServiceImpl::toResp)</span>
+<span class="fc" id="L398">                    .toList();</span>
+        } finally {
+<span class="fc" id="L400">            TenantContext.clear();</span>
+        }
+    }
+    private static OrderResp toResp(SalesOrder o) {
+<span class="fc" id="L404">        List&lt;OrderResp.Item&gt; items = o.getOrderItems().stream()</span>
+<span class="fc" id="L405">                .map(i -&gt; new OrderResp.Item(</span>
+<span class="fc" id="L406">                        i.getId(),</span>
+<span class="fc" id="L407">                        i.getProduct().getId(),</span>
+<span class="fc" id="L408">                        i.getProduct().getName(),</span>
+<span class="fc" id="L409">                        i.getQuantity(),</span>
+<span class="fc" id="L410">                        i.getUnitPrice()</span>
+                ))
+<span class="fc" id="L412">                .toList();</span>
+
+<span class="fc" id="L414">        return new OrderResp(</span>
+<span class="fc" id="L415">                o.getId(),</span>
+<span class="fc" id="L416">                o.getStatus(),</span>
+<span class="fc" id="L417">                o.getAddress(),</span>
+<span class="fc" id="L418">                o.getCreatedAt(),</span>
+<span class="fc" id="L419">                o.getUpdatedAt(),</span>
+                items
+        );
+    }
+
+    private void writeStatusHistory(SalesOrder o, Long userId, OrderStatus to) {
+<span class="fc bfc" id="L425" title="All 2 branches covered.">        Long uid = (userId != null) ? userId : currentUserIdOrNull();</span>
+<span class="fc bfc" id="L426" title="All 2 branches covered.">        if (uid == null) throw new BadCredentialsException();</span>
+
+<span class="fc" id="L428">        OrderStatusHistory h = new OrderStatusHistory();</span>
+<span class="fc" id="L429">        h.setOrder(o);</span>
+<span class="fc" id="L430">        h.setUser(em.getReference(User.class, uid));</span>
+<span class="fc" id="L431">        h.setToStatus(to);</span>
+<span class="fc" id="L432">        oshRepo.save(h);</span>
+<span class="fc" id="L433">    }</span>
+
+    private Long currentTenantId() {
+<span class="fc" id="L436">        try { return Long.valueOf(TenantContext.get()); }</span>
+<span class="fc" id="L437">        catch (Exception ignore) { return 1L; }</span>
+    }
+
+    private static Long currentUserIdOrNull() {
+<span class="fc" id="L441">        var ctx = org.springframework.security.core.context.SecurityContextHolder.getContext();</span>
+<span class="pc bpc" id="L442" title="1 of 2 branches missed.">        var auth = (ctx != null ? ctx.getAuthentication() : null);</span>
+<span class="pc bpc" id="L443" title="2 of 6 branches missed.">        if (auth == null || !auth.isAuthenticated()</span>
+                || auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
+<span class="fc" id="L445">            return null;</span>
+        }
+<span class="fc" id="L447">        Object p = auth.getPrincipal();</span>
+<span class="pc bpc" id="L448" title="1 of 2 branches missed.">        if (p instanceof Long l) return l;</span>
+<span class="pc bpc" id="L449" title="1 of 2 branches missed.">        if (p instanceof String s) {</span>
+<span class="pc" id="L450">            try { return Long.valueOf(s); } catch (NumberFormatException ignore) {}</span>
+        }
+<span class="nc" id="L452">        return null;</span>
+    }
+
+    @SuppressWarnings({&quot;unchecked&quot;,&quot;rawtypes&quot;})
+    private static Object coerceValue(Class&lt;?&gt; target, Object raw) {
+<span class="nc bnc" id="L457" title="All 2 branches missed.">        if (raw == null) return null;</span>
+<span class="nc bnc" id="L458" title="All 2 branches missed.">        if (target.isInstance(raw)) return raw;</span>
+<span class="nc" id="L459">        String s = String.valueOf(raw).trim();</span>
+<span class="nc bnc" id="L460" title="All 2 branches missed.">        if (s.isEmpty()) return null;</span>
+        try {
+<span class="nc bnc" id="L462" title="All 2 branches missed.">            if (target == Long.class) return Long.valueOf(s);</span>
+<span class="nc bnc" id="L463" title="All 2 branches missed.">            if (target == Integer.class) return Integer.valueOf(s);</span>
+<span class="nc bnc" id="L464" title="All 2 branches missed.">            if (target == String.class) return s;</span>
+<span class="nc bnc" id="L465" title="All 2 branches missed.">            if (target.isEnum()) return Enum.valueOf((Class&lt;Enum&gt;) target.asSubclass(Enum.class), s.toUpperCase(Locale.ROOT));</span>
+<span class="nc bnc" id="L466" title="All 2 branches missed.">            if (target == Instant.class) return Instant.parse(s);</span>
+<span class="nc" id="L467">        } catch (Exception ignore) {}</span>
+<span class="nc" id="L468">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

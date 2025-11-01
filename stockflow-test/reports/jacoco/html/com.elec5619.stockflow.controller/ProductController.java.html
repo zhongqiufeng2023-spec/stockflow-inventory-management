@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">ProductController.java</span></div><h1>ProductController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+import com.elec5619.stockflow.dto.*;
+import com.elec5619.stockflow.entity.type.Role;
+import com.elec5619.stockflow.service.ProductService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import java.net.URI;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/tenants/{tenantId}/products&quot;)
+public class ProductController {
+
+    private final ProductService productService;
+
+    @PostMapping
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)&quot;)
+    public ResponseEntity&lt;ProductResp&gt; create(@PathVariable Long tenantId, @Valid @RequestBody ProductReq req) {
+<span class="fc" id="L25">        ProductResp resp = productService.create(tenantId, req);</span>
+<span class="fc" id="L26">        return ResponseEntity.created(URI.create(&quot;/api/tenants/&quot; + tenantId + &quot;/products/&quot; + resp.id())).body(resp);</span>
+    }
+    @GetMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public ProductResp get(@PathVariable Long tenantId, @PathVariable Long id) {
+<span class="nc" id="L31">        return productService.get(tenantId, id);</span>
+    }
+    @PutMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)&quot;)
+    public ProductResp update(@PathVariable Long tenantId,
+                              @PathVariable Long id,
+                              @RequestParam(required = false) Long version,
+                              @Valid @RequestBody ProductReq req) {
+<span class="fc" id="L39">        return productService.update(tenantId, id, req, version);</span>
+    }
+    @DeleteMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)&quot;)
+    public ResponseEntity&lt;Void&gt; delete(@PathVariable Long tenantId, @PathVariable Long id) {
+<span class="fc" id="L44">        productService.delete(tenantId, id);</span>
+<span class="fc" id="L45">        return ResponseEntity.noContent().build();</span>
+    }
+    @GetMapping
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public PagedResult&lt;ProductResp&gt; list(@PathVariable Long tenantId,
+                                         @RequestParam(required = false) String keyword,
+                                         @RequestParam(defaultValue = &quot;0&quot;) int page,
+                                         @RequestParam(defaultValue = &quot;20&quot;) int pageSize) {
+<span class="fc" id="L53">        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(pageSize,1), 200));</span>
+<span class="fc" id="L54">        return productService.list(tenantId, keyword, pageable);</span>
+    }
+
+    @PostMapping(&quot;/search&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public PagedResult&lt;ProductResp&gt; search(@PathVariable Long tenantId,
+                                           @RequestBody @Valid SearchReq req) {
+<span class="fc" id="L61">        return productService.search(tenantId, req);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">InventoryController.java</span></div><h1>InventoryController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+import com.elec5619.stockflow.dto.*;
+import com.elec5619.stockflow.service.InventoryService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.net.URI;
+
+@RestController
+@RequestMapping(&quot;/api/tenants/{tenantId}/inventories&quot;)
+@RequiredArgsConstructor
+public class InventoryController {
+
+    private final InventoryService inventoryService;
+
+    @GetMapping
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public PagedResult&lt;InventoryResp&gt; list(@PathVariable Long tenantId,
+                                           @RequestParam(defaultValue = &quot;0&quot;) int page,
+                                           @RequestParam(defaultValue = &quot;20&quot;) int pageSize) {
+<span class="fc" id="L30">        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(pageSize, 1), 200));</span>
+<span class="fc" id="L31">        return inventoryService.list(tenantId, pageable);</span>
+    }
+
+    @GetMapping(&quot;/{productId}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public InventoryResp get(@PathVariable Long tenantId, @PathVariable Long productId) {
+<span class="fc" id="L37">        return inventoryService.getByProductId(tenantId, productId);</span>
+    }
+
+    @PostMapping
+    @PreAuthorize(&quot;@accessGuard.hasAnyRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN, T(com.elec5619.stockflow.entity.type.Role).OWNER)&quot;)
+    public ResponseEntity&lt;InventoryResp&gt; create(@PathVariable Long tenantId,
+                                                @RequestBody @Valid InventoryReq req) {
+<span class="fc" id="L44">        InventoryResp created = inventoryService.create(tenantId, req);</span>
+<span class="fc" id="L45">        URI location = URI.create(&quot;/api/tenants/&quot; + tenantId + &quot;/inventories/&quot; + created.productId());</span>
+<span class="fc" id="L46">        return ResponseEntity.created(location).body(created);</span>
+    }
+
+    @PutMapping(&quot;/{productId}&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAnyRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN, T(com.elec5619.stockflow.entity.type.Role).OWNER)&quot;)
+    public InventoryResp update(@PathVariable Long tenantId,
+                                @PathVariable Long productId,
+                                @RequestBody @Valid InventoryReq req) {
+<span class="nc" id="L54">        return inventoryService.update(tenantId, productId, req);</span>
+    }
+
+    @DeleteMapping(&quot;/{productId}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize(&quot;@accessGuard.hasAnyRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN, T(com.elec5619.stockflow.entity.type.Role).OWNER)&quot;)
+    public void delete(@PathVariable Long tenantId, @PathVariable Long productId) {
+<span class="nc" id="L61">        inventoryService.delete(tenantId, productId);</span>
+<span class="nc" id="L62">    }</span>
+
+    @PostMapping(&quot;/adjust&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize(&quot;@accessGuard.hasAnyRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN, T(com.elec5619.stockflow.entity.type.Role).OWNER)&quot;)
+    public void adjust(@PathVariable Long tenantId,
+                       @RequestBody @Valid InventoryAdjustReq req,
+                       @AuthenticationPrincipal Long currentUserId) {
+<span class="fc" id="L70">        inventoryService.adjust(tenantId, req.productId(), req.quantityDelta(), currentUserId);</span>
+<span class="fc" id="L71">    }</span>
+
+    @PostMapping(&quot;/search&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public PagedResult&lt;InventoryResp&gt; search(@PathVariable Long tenantId,
+                                             @RequestBody SearchReq req) {
+<span class="fc" id="L77">        int page = 0, pageSize = 20;</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (req.paginationModel() != null) {</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (req.paginationModel().page() != null)     page = Math.max(req.paginationModel().page(), 0);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            if (req.paginationModel().pageSize() != null) pageSize = Math.min(Math.max(req.paginationModel().pageSize(), 1), 200);</span>
+        }
+<span class="fc" id="L82">        String sortField = &quot;product.id&quot;;</span>
+<span class="fc" id="L83">        Sort.Direction dir = Sort.Direction.ASC;</span>
+<span class="pc bpc" id="L84" title="2 of 4 branches missed.">        if (req.sortModel() != null &amp;&amp; !req.sortModel().isEmpty()) {</span>
+<span class="fc" id="L85">            var s = req.sortModel().get(0);</span>
+<span class="fc bfc" id="L86" title="All 7 branches covered.">            switch (String.valueOf(s.field())) {</span>
+<span class="fc" id="L87">                case &quot;product_id&quot;, &quot;productId&quot;, &quot;id&quot; -&gt; sortField = &quot;product.id&quot;;</span>
+<span class="fc" id="L88">                case &quot;reorder_point&quot;, &quot;reorderPoint&quot; -&gt; sortField = &quot;reorderPoint&quot;;</span>
+<span class="fc" id="L89">                case &quot;safety_level&quot;, &quot;safetyLevel&quot;   -&gt; sortField = &quot;safetyLevel&quot;;</span>
+<span class="fc" id="L90">                case &quot;stock_amount&quot;, &quot;stockAmount&quot;, &quot;onHand&quot; -&gt; sortField = &quot;stockAmount&quot;;</span>
+<span class="fc" id="L91">                case &quot;created_at&quot;, &quot;createdAt&quot;       -&gt; sortField = &quot;createdAt&quot;;</span>
+<span class="fc" id="L92">                case &quot;updated_at&quot;, &quot;updatedAt&quot;       -&gt; sortField = &quot;updatedAt&quot;;</span>
+<span class="fc" id="L93">                default -&gt; sortField = &quot;product.id&quot;;</span>
+            }
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            dir = &quot;desc&quot;.equalsIgnoreCase(String.valueOf(s.sort())) ? Sort.Direction.DESC : Sort.Direction.ASC;</span>
+        }
+<span class="fc" id="L97">        Pageable pageable = PageRequest.of(page, pageSize, Sort.by(dir, sortField));</span>
+<span class="fc" id="L98">        return inventoryService.search(tenantId, req, pageable);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

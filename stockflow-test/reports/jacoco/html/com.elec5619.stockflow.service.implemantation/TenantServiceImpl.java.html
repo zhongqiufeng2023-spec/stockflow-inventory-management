@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TenantServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.service.implemantation</a> &gt; <span class="el_source">TenantServiceImpl.java</span></div><h1>TenantServiceImpl.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.service.implemantation;
+
+import com.elec5619.stockflow.dto.TenantReq;
+import com.elec5619.stockflow.dto.TenantResp;
+import com.elec5619.stockflow.entity.Tenant;
+import com.elec5619.stockflow.entity.User;
+import com.elec5619.stockflow.entity.Access;
+import com.elec5619.stockflow.entity.type.Role;
+import com.elec5619.stockflow.repository.AccessRepository;
+import com.elec5619.stockflow.repository.TenantRepository;
+import com.elec5619.stockflow.repository.UserRepository;
+import com.elec5619.stockflow.service.TenantService;
+import com.elec5619.stockflow.error.*;
+import com.elec5619.stockflow.tool.SchemaManager;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class TenantServiceImpl implements TenantService {
+
+    private final TenantRepository tenantRepo;
+    private final AccessRepository accessRepo;
+    private final UserRepository userRepo;
+    private final SchemaManager schemaManager;
+    private final List&lt;Class&lt;?&gt;&gt; tenantEntities;
+
+    @Override
+    public TenantResp get(Long tenantId) {
+<span class="fc" id="L37">        Tenant t = tenantRepo.findById(tenantId)</span>
+<span class="fc" id="L38">                .orElseThrow(() -&gt;new TenantNotFoundException(tenantId));</span>
+<span class="fc" id="L39">        return toResp(t);</span>
+    }
+
+
+    @Override
+    @Transactional
+    public TenantResp update(Long tenantId, TenantReq req) {
+<span class="fc" id="L46">        Tenant t = tenantRepo.findById(tenantId)</span>
+<span class="fc" id="L47">                .orElseThrow(() -&gt; new TenantNotFoundException(tenantId));</span>
+
+
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        String nextName = req.name() != null ? req.name().trim() : t.getName();</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        String nextDesc = req.description() != null ? req.description() : t.getDescription();</span>
+
+<span class="fc" id="L53">        validate(nextName, nextDesc);</span>
+
+<span class="fc" id="L55">        t.setName(nextName);</span>
+<span class="fc" id="L56">        t.setDescription(nextDesc);</span>
+<span class="fc" id="L57">        return toResp(t);</span>
+    }
+
+    @Override
+    @Transactional
+    public TenantResp createOne(Long userId, TenantReq req) {
+<span class="fc" id="L63">        final String name = Optional.ofNullable(req.name()).map(String::trim).orElse(&quot;&quot;);</span>
+<span class="fc" id="L64">        final String description = Optional.ofNullable(req.description()).orElse(&quot;&quot;);</span>
+<span class="fc" id="L65">        validate(name, description);</span>
+
+<span class="fc" id="L67">        User owner = userRepo.findById(userId)</span>
+<span class="fc" id="L68">                .orElseThrow(() -&gt; new UserNotFoundException(userId));</span>
+
+<span class="fc" id="L70">        Tenant t = new Tenant();</span>
+<span class="fc" id="L71">        t.setName(name);</span>
+<span class="fc" id="L72">        t.setDescription(description);</span>
+<span class="fc" id="L73">        t = tenantRepo.save(t);</span>
+
+<span class="fc" id="L75">        Access acc = new Access();</span>
+<span class="fc" id="L76">        acc.setTenant(t);</span>
+<span class="fc" id="L77">        acc.setUser(owner);</span>
+<span class="fc" id="L78">        acc.setRole(Role.OWNER);</span>
+<span class="fc" id="L79">        accessRepo.save(acc);</span>
+
+<span class="fc" id="L81">        Long tenantId = t.getId();</span>
+<span class="fc" id="L82">        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {</span>
+            @Override public void afterCommit() {
+                try {
+<span class="nc" id="L85">                    schemaManager.initTenant(tenantId, tenantEntities, false);</span>
+<span class="nc" id="L86">                } catch (Exception e) {</span>
+<span class="nc" id="L87">                    throw new InternalException(&quot;Create schema failed, tenant id: &quot; + tenantId, e);</span>
+<span class="nc" id="L88">                }</span>
+<span class="nc" id="L89">            }</span>
+        });
+<span class="fc" id="L91">        return new TenantResp(t.getId(), t.getName(), t.getDescription());</span>
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long tenantId) {
+<span class="fc" id="L97">        var t = tenantRepo.findById(tenantId)</span>
+<span class="fc" id="L98">                .orElseThrow(() -&gt;new TenantNotFoundException(tenantId));</span>
+<span class="fc" id="L99">        accessRepo.deleteByTenantId(tenantId);</span>
+        try {
+<span class="fc" id="L101">            schemaManager.dropTenant(t.getId());</span>
+<span class="fc" id="L102">        } catch (Exception e) {</span>
+<span class="fc" id="L103">            throw new InternalException(&quot;Drop schema failed, tenant id: &quot; + t.getId(), e);</span>
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">        tenantRepo.deleteById(tenantId);</span>
+<span class="fc" id="L106">    }</span>
+
+
+    private static TenantResp toResp(Tenant t) {
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        return new TenantResp(t.getId(), safeTrim(t.getName()), t.getDescription() == null ? &quot;&quot; : t.getDescription());</span>
+    }
+
+    private static void validate(String name, String description) {
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        if (name == null || name.trim().isEmpty()) {</span>
+<span class="fc" id="L115">            throw new TenantNameRequiredException();</span>
+        }
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (name.trim().length() &gt; 120) {</span>
+<span class="fc" id="L118">            throw new TenantNameTooLongException(120);</span>
+        }
+<span class="pc bpc" id="L120" title="1 of 4 branches missed.">        if (description != null &amp;&amp; description.length() &gt; 4000) {</span>
+<span class="fc" id="L121">            throw new TenantDescriptionTooLongException(4000);</span>
+        }
+<span class="fc" id="L123">    }</span>
+
+<span class="fc bfc" id="L125" title="All 2 branches covered.">    private static String safeTrim(String s) { return s == null ? &quot;&quot; : s.trim(); }</span>
+
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

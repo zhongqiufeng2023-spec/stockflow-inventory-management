@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrderStatusHistoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">OrderStatusHistoryController.java</span></div><h1>OrderStatusHistoryController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+import com.elec5619.stockflow.dto.OrderStatusHistoryResp;
+import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.service.OrderStatusHistoryService;
+import com.elec5619.stockflow.tool.TenantContext;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Locale;
+
+@RestController
+@RequiredArgsConstructor
+public class OrderStatusHistoryController {
+
+    private final OrderStatusHistoryService service;
+
+    private Pageable buildPageable(SearchReq req) {
+<span class="fc" id="L23">        int page = 0, size = 10;</span>
+<span class="pc bpc" id="L24" title="2 of 4 branches missed.">        if (req != null &amp;&amp; req.paginationModel() != null) {</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">            if (req.paginationModel().page() != null) page = Math.max(0, req.paginationModel().page());</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">            if (req.paginationModel().pageSize() != null) size = Math.max(1, req.paginationModel().pageSize());</span>
+        }
+<span class="fc" id="L28">        Sort sort = Sort.unsorted();</span>
+<span class="pc bpc" id="L29" title="2 of 6 branches missed.">        if (req != null &amp;&amp; req.sortModel() != null &amp;&amp; !req.sortModel().isEmpty()) {</span>
+<span class="fc" id="L30">            Sort tmp = Sort.unsorted();</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            for (SearchReq.SortItem s : req.sortModel()) {</span>
+<span class="fc bfc" id="L32" title="All 4 branches covered.">                if (s == null || s.field() == null) continue;</span>
+<span class="fc" id="L33">                String f = mapField(s.field());</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">                Sort.Direction dir = &quot;desc&quot;.equalsIgnoreCase(s.sort()) ? Sort.Direction.DESC : Sort.Direction.ASC;</span>
+<span class="fc" id="L35">                tmp = tmp.and(Sort.by(dir, f));</span>
+<span class="fc" id="L36">            }</span>
+<span class="fc" id="L37">            sort = tmp;</span>
+<span class="fc" id="L38">        } else {</span>
+<span class="fc" id="L39">            sort = Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;);</span>
+        }
+<span class="fc" id="L41">        return PageRequest.of(page, size, sort);</span>
+    }
+
+    private String mapField(String uiField) {
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (uiField == null) return &quot;createdAt&quot;;</span>
+<span class="pc bpc" id="L46" title="4 of 7 branches missed.">        return switch (uiField.toLowerCase(Locale.ROOT)) {</span>
+<span class="nc" id="L47">            case &quot;id&quot; -&gt; &quot;id&quot;;</span>
+<span class="fc" id="L48">            case &quot;ref_order_id&quot;, &quot;order_id&quot; -&gt; &quot;order.id&quot;;</span>
+<span class="nc" id="L49">            case &quot;to_status&quot; -&gt; &quot;toStatus&quot;;</span>
+<span class="nc" id="L50">            case &quot;created_at&quot; -&gt; &quot;createdAt&quot;;</span>
+<span class="fc" id="L51">            case &quot;created_by_id&quot; -&gt; &quot;user.id&quot;;</span>
+<span class="fc" id="L52">            case &quot;created_by_name&quot; -&gt; &quot;user.name&quot;;</span>
+<span class="nc" id="L53">            default -&gt; uiField;</span>
+        };
+    }
+
+    @PostMapping(&quot;/tenants/{tenantId}/order-status-history/search&quot;)
+    public Page&lt;OrderStatusHistoryResp&gt; search(
+            @PathVariable Long tenantId,
+            @RequestBody SearchReq req
+    ) {
+<span class="fc" id="L62">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L63" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L65">            Pageable pageable = buildPageable(req);</span>
+<span class="fc" id="L66">            return service.search(tenantId, req, pageable);</span>
+        } finally {
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @GetMapping(&quot;/tenants/{tenantId}/order-status-history/{id}&quot;)
+    public OrderStatusHistoryResp getOne(
+            @PathVariable Long tenantId,
+            @PathVariable Long id
+    ) {
+<span class="fc" id="L77">        return service.getOne(tenantId, id);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

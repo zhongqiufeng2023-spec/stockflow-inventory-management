@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrderController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">OrderController.java</span></div><h1>OrderController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+import com.elec5619.stockflow.dto.CreateOrderReq;
+import com.elec5619.stockflow.dto.OrderResp;
+import com.elec5619.stockflow.dto.PagedResult;
+import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.error.BadCredentialsException;
+import com.elec5619.stockflow.service.OrderService;
+import com.elec5619.stockflow.tool.TenantContext;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Locale;
+
+@RestController
+@RequiredArgsConstructor
+public class OrderController {
+
+    private final OrderService service;
+
+    private Pageable buildPageable(SearchReq req) {
+<span class="fc" id="L28">        int page = 0, size = 10;</span>
+<span class="pc bpc" id="L29" title="2 of 4 branches missed.">        if (req != null &amp;&amp; req.paginationModel() != null) {</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">            if (req.paginationModel().page() != null) page = Math.max(0, req.paginationModel().page());</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            if (req.paginationModel().pageSize() != null) size = Math.max(1, req.paginationModel().pageSize());</span>
+        }
+
+<span class="fc" id="L34">        Sort sort = Sort.unsorted();</span>
+<span class="pc bpc" id="L35" title="3 of 6 branches missed.">        if (req != null &amp;&amp; req.sortModel() != null &amp;&amp; !req.sortModel().isEmpty()) {</span>
+<span class="fc" id="L36">            Sort tmp = Sort.unsorted();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            for (SearchReq.SortItem s : req.sortModel()) {</span>
+<span class="fc bfc" id="L38" title="All 4 branches covered.">                if (s == null || s.field() == null) continue;</span>
+<span class="fc" id="L39">                String f = mapField(s.field());</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">                Sort.Direction dir = &quot;desc&quot;.equalsIgnoreCase(s.sort()) ? Sort.Direction.DESC : Sort.Direction.ASC;</span>
+<span class="fc" id="L41">                tmp = tmp.and(Sort.by(dir, f));</span>
+<span class="fc" id="L42">            }</span>
+<span class="fc" id="L43">            sort = tmp;</span>
+        }
+<span class="fc" id="L45">        return PageRequest.of(page, size, sort);</span>
+    }
+
+    private String mapField(String uiField) {
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (uiField == null) return &quot;id&quot;;</span>
+<span class="fc" id="L50">        String f = uiField.toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L51" title="4 of 6 branches missed.">        return switch (f) {</span>
+<span class="fc" id="L52">            case &quot;created_at&quot; -&gt; &quot;createdAt&quot;;</span>
+<span class="nc" id="L53">            case &quot;updated_at&quot; -&gt; &quot;updatedAt&quot;;</span>
+<span class="fc" id="L54">            case &quot;status&quot; -&gt; &quot;status&quot;;</span>
+<span class="nc" id="L55">            case &quot;address&quot; -&gt; &quot;address&quot;;</span>
+<span class="nc" id="L56">            case &quot;id&quot; -&gt; &quot;id&quot;;</span>
+<span class="nc" id="L57">            default -&gt; uiField;</span>
+        };
+    }
+
+    @PostMapping(&quot;/tenants/{tenantId}/orders/search&quot;)
+    public PagedResult&lt;OrderResp&gt; search(@PathVariable Long tenantId, @RequestBody SearchReq req) {
+<span class="fc" id="L63">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L66">            Pageable pageable = buildPageable(req);</span>
+<span class="fc" id="L67">            return service.search(tenantId, req, pageable);</span>
+        } finally {
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @GetMapping(&quot;/tenants/{tenantId}/orders/{id}&quot;)
+    public OrderResp getOne(@PathVariable Long tenantId, @PathVariable Long id) {
+<span class="fc" id="L75">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L76" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L78">            return service.getOne(tenantId, id);</span>
+        } finally {
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @PostMapping(&quot;/tenants/{tenantId}/orders&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public OrderResp create(@PathVariable Long tenantId,
+                            @Valid @RequestBody CreateOrderReq req,
+                            @AuthenticationPrincipal Long currentUserId) {
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (currentUserId == null) throw new BadCredentialsException();</span>
+<span class="fc" id="L90">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L91" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L93">            return service.createDraft(req, currentUserId);</span>
+        } finally {
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @PutMapping(&quot;/tenants/{tenantId}/orders/{id}&quot;)
+    public OrderResp update(@PathVariable Long tenantId,
+                            @PathVariable Long id,
+                            @RequestBody CreateOrderReq req,
+                            @AuthenticationPrincipal Long currentUserId) {
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (currentUserId == null) throw new BadCredentialsException();</span>
+<span class="fc" id="L105">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L106" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L108">            return service.update(id, req, currentUserId);</span>
+        } finally {
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+    }
+
+    @DeleteMapping(&quot;/tenants/{tenantId}/orders/{id}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long tenantId,
+                       @PathVariable Long id,
+                       @AuthenticationPrincipal Long currentUserId) {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (currentUserId == null) throw new BadCredentialsException();</span>
+<span class="fc" id="L120">        String existed = TenantContext.get();</span>
+<span class="pc bpc" id="L121" title="2 of 4 branches missed.">        if (existed == null &amp;&amp; tenantId != null) TenantContext.set(String.valueOf(tenantId));</span>
+        try {
+<span class="fc" id="L123">            service.delete(id, currentUserId);</span>
+        } finally {
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">            if (existed == null) TenantContext.clear();</span>
+        }
+<span class="fc" id="L127">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

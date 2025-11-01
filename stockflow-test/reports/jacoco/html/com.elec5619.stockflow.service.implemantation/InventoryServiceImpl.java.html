@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventoryServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.service.implemantation</a> &gt; <span class="el_source">InventoryServiceImpl.java</span></div><h1>InventoryServiceImpl.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.service.implemantation;
+
+import com.elec5619.stockflow.dto.InventoryReq;
+import com.elec5619.stockflow.dto.InventoryResp;
+import com.elec5619.stockflow.dto.PagedResult;
+import com.elec5619.stockflow.dto.SearchReq;
+import com.elec5619.stockflow.entity.Inventory;
+import com.elec5619.stockflow.entity.OrderItem;
+import com.elec5619.stockflow.entity.Product;
+import com.elec5619.stockflow.entity.StockLedger;
+import com.elec5619.stockflow.entity.User;
+import com.elec5619.stockflow.error.BadCredentialsException;
+import com.elec5619.stockflow.error.ConflictException;
+import com.elec5619.stockflow.error.ResourceNotFoundException;
+import com.elec5619.stockflow.error.ValidationException;
+import com.elec5619.stockflow.repository.InventoryRepository;
+import com.elec5619.stockflow.repository.ProductRepository;
+import com.elec5619.stockflow.repository.StockLedgerRepository;
+import com.elec5619.stockflow.service.InventoryService;
+import com.elec5619.stockflow.tool.TenantContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class InventoryServiceImpl implements InventoryService {
+
+    private final InventoryRepository inventoryRepo;
+    private final ProductRepository productRepo;
+    private final StockLedgerRepository ledgerRepo;
+
+    @PersistenceContext
+    private EntityManager em;
+
+    private static InventoryResp toResp(Inventory inv) {
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        int onHand = inv.getStockAmount() == null ? 0 : inv.getStockAmount();</span>
+<span class="fc" id="L51">        return new InventoryResp(</span>
+<span class="fc" id="L52">                inv.getProduct().getId(),</span>
+<span class="fc" id="L53">                inv.getProduct().getId(),</span>
+<span class="fc" id="L54">                inv.getProduct().getName(),</span>
+<span class="fc" id="L55">                inv.getReorderPoint(),</span>
+<span class="fc" id="L56">                inv.getSafetyLevel(),</span>
+<span class="fc" id="L57">                onHand,</span>
+<span class="fc" id="L58">                inv.getCreatedAt(),</span>
+<span class="fc" id="L59">                inv.getUpdatedAt()</span>
+        );
+    }
+
+    @Override
+    @Transactional
+    public InventoryResp create(Long tenantId, InventoryReq req) {
+<span class="fc" id="L66">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc bfc" id="L68" title="All 4 branches covered.">            if (req.productId() == null || req.productId() &lt;= 0) {</span>
+<span class="fc" id="L69">                throw new ValidationException(&quot;productId is required&quot;);</span>
+            }
+<span class="fc" id="L71">            Long productId = req.productId();</span>
+
+<span class="fc" id="L73">            Product product = productRepo.findById(productId)</span>
+<span class="fc" id="L74">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Product&quot;, productId));</span>
+
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (inventoryRepo.existsByProduct_Id(productId)) {</span>
+<span class="fc" id="L77">                throw new ConflictException(&quot;Inventory already exists for product &quot; + productId);</span>
+            }
+
+<span class="fc" id="L80">            Inventory inv = new Inventory();</span>
+<span class="fc" id="L81">            inv.setProduct(product);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            inv.setReorderPoint(req.reorderPoint() == null ? 0 : req.reorderPoint());</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            inv.setSafetyLevel(req.safetyLevel() == null ? 0 : req.safetyLevel());</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">            inv.setStockAmount(req.stockAmount() == null ? 0 : req.stockAmount());</span>
+
+<span class="fc" id="L86">            return toResp(inventoryRepo.save(inv));</span>
+        } finally {
+<span class="fc" id="L88">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    public InventoryResp getByProductId(Long tenantId, Long productId) {
+<span class="fc" id="L94">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc" id="L96">            Inventory inv = inventoryRepo.findByProductId(productId)</span>
+<span class="fc" id="L97">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Inventory for product &quot; + productId));</span>
+<span class="fc" id="L98">            return toResp(inv);</span>
+        } finally {
+<span class="fc" id="L100">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public InventoryResp update(Long tenantId, Long productId, InventoryReq req) {
+<span class="fc" id="L107">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc" id="L109">            Inventory inv = inventoryRepo.findByProductId(productId)</span>
+<span class="fc" id="L110">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Inventory for product &quot; + productId));</span>
+
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">            Integer before = inv.getStockAmount() == null ? 0 : inv.getStockAmount();</span>
+
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">            if (req.reorderPoint() != null) inv.setReorderPoint(req.reorderPoint());</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">            if (req.safetyLevel()  != null) inv.setSafetyLevel(req.safetyLevel());</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">            if (req.stockAmount()  != null) inv.setStockAmount(req.stockAmount());</span>
+
+<span class="fc" id="L118">            inventoryRepo.saveAndFlush(inv);</span>
+
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">            Integer after = inv.getStockAmount() == null ? 0 : inv.getStockAmount();</span>
+<span class="fc" id="L121">            int delta = after - before;</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (delta != 0) {</span>
+<span class="fc" id="L123">                Long uid = currentUserIdOrNull();</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                if (uid == null) throw new BadCredentialsException();</span>
+<span class="fc" id="L125">                appendLedger(inv, delta, uid, null);</span>
+            }
+
+<span class="fc" id="L128">            return toResp(inv);</span>
+        } finally {
+<span class="fc" id="L130">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long tenantId, Long productId) {
+<span class="fc" id="L137">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc bfc" id="L139" title="All 2 branches covered.">            if (inventoryRepo.findByProductId(productId).isEmpty()) {</span>
+<span class="fc" id="L140">                throw new ResourceNotFoundException(&quot;Inventory for product &quot; + productId);</span>
+            }
+<span class="fc" id="L142">            inventoryRepo.deleteByProduct_Id(productId);</span>
+        } finally {
+<span class="fc" id="L144">            TenantContext.clear();</span>
+        }
+<span class="fc" id="L146">    }</span>
+
+    @Override
+    public PagedResult&lt;InventoryResp&gt; list(Long tenantId, Pageable pageable) {
+<span class="fc" id="L150">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc" id="L152">            Page&lt;Inventory&gt; page = inventoryRepo.findAll(pageable);</span>
+<span class="fc" id="L153">            return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L154">                    page.map(InventoryServiceImpl::toResp).toList(),</span>
+<span class="fc" id="L155">                    page.getTotalElements()</span>
+            );
+        } finally {
+<span class="fc" id="L158">            TenantContext.clear();</span>
+        }
+    }
+
+    @Override
+    public PagedResult&lt;InventoryResp&gt; search(Long tenantId, SearchReq req, Pageable pageable) {
+<span class="fc" id="L164">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc" id="L166">            Specification&lt;Inventory&gt; spec = buildSpec(req);</span>
+<span class="fc" id="L167">            Page&lt;Inventory&gt; page = inventoryRepo.findAll(spec, pageable);</span>
+<span class="fc" id="L168">            return new PagedResult&lt;&gt;(</span>
+<span class="fc" id="L169">                    page.map(InventoryServiceImpl::toResp).toList(),</span>
+<span class="fc" id="L170">                    page.getTotalElements()</span>
+            );
+        } finally {
+<span class="fc" id="L173">            TenantContext.clear();</span>
+        }
+    }
+
+    private Specification&lt;Inventory&gt; buildSpec(SearchReq req) {
+<span class="fc" id="L178">        return (root, query, cb) -&gt; {</span>
+<span class="fc" id="L179">            List&lt;Predicate&gt; ands = new ArrayList&lt;&gt;();</span>
+
+<span class="pc bpc" id="L181" title="3 of 6 branches missed.">            if (req != null &amp;&amp; req.filterModel() != null &amp;&amp; req.filterModel().items() != null) {</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">                for (var f : req.filterModel().items()) {</span>
+<span class="fc" id="L183">                    String field = String.valueOf(f.field());</span>
+<span class="fc" id="L184">                    String op    = String.valueOf(f.operator()).toLowerCase();</span>
+<span class="fc" id="L185">                    Object val   = f.value();</span>
+
+<span class="fc bfc" id="L187" title="All 4 branches covered.">                    boolean isEmptyOp = &quot;isempty&quot;.equals(op) || &quot;isnotempty&quot;.equals(op);</span>
+<span class="pc bpc" id="L188" title="2 of 6 branches missed.">                    if (!isEmptyOp &amp;&amp; (val == null || &quot;&quot;.equals(val))) continue;</span>
+
+<span class="pc bpc" id="L190" title="2 of 8 branches missed.">                    Path&lt;?&gt; path = switch (field) {</span>
+<span class="fc" id="L191">                        case &quot;id&quot;, &quot;productId&quot;, &quot;product_id&quot; -&gt; root.get(&quot;product&quot;).get(&quot;id&quot;);</span>
+<span class="fc" id="L192">                        case &quot;productName&quot;, &quot;product_name&quot;    -&gt; root.get(&quot;product&quot;).get(&quot;name&quot;);</span>
+<span class="fc" id="L193">                        case &quot;reorderPoint&quot;, &quot;reorder_point&quot;  -&gt; root.get(&quot;reorderPoint&quot;);</span>
+<span class="fc" id="L194">                        case &quot;safetyLevel&quot;, &quot;safety_level&quot;    -&gt; root.get(&quot;safetyLevel&quot;);</span>
+<span class="fc" id="L195">                        case &quot;stockAmount&quot;, &quot;stock_amount&quot;, &quot;onHand&quot; -&gt; root.get(&quot;stockAmount&quot;);</span>
+<span class="nc" id="L196">                        case &quot;createdAt&quot;, &quot;created_at&quot;        -&gt; root.get(&quot;createdAt&quot;);</span>
+<span class="fc" id="L197">                        case &quot;updatedAt&quot;, &quot;updated_at&quot;        -&gt; root.get(&quot;updatedAt&quot;);</span>
+<span class="pc" id="L198">                        default -&gt; null;</span>
+                    };
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">                    if (path == null) continue;</span>
+
+<span class="fc" id="L202">                    Predicate p = null;</span>
+<span class="pc bpc" id="L203" title="2 of 11 branches missed.">                    switch (op) {</span>
+<span class="fc" id="L204">                        case &quot;eq&quot;  -&gt; p = cb.equal(path, cast(path, val));</span>
+<span class="nc" id="L205">                        case &quot;ne&quot;  -&gt; p = cb.notEqual(path, cast(path, val));</span>
+<span class="fc" id="L206">                        case &quot;gt&quot;  -&gt; p = cb.greaterThan(asComparable(path), (Comparable) cast(path, val));</span>
+<span class="fc" id="L207">                        case &quot;lt&quot;  -&gt; p = cb.lessThan(asComparable(path), (Comparable) cast(path, val));</span>
+<span class="fc" id="L208">                        case &quot;gte&quot; -&gt; p = cb.greaterThanOrEqualTo(asComparable(path), (Comparable) cast(path, val));</span>
+<span class="fc" id="L209">                        case &quot;lte&quot; -&gt; p = cb.lessThanOrEqualTo(asComparable(path), (Comparable) cast(path, val));</span>
+                        case &quot;in&quot;  -&gt; {
+                            @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc" id="L212">                            Expression&lt;Object&gt; expr = (Expression&lt;Object&gt;) path;</span>
+<span class="fc" id="L213">                            var in = cb.in(expr);</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">                            if (val instanceof Iterable&lt;?&gt; it) {</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">                                for (Object v : it) in.value(cast(path, v));</span>
+                            } else {
+<span class="nc bnc" id="L217" title="All 2 branches missed.">                                for (String v : String.valueOf(val).split(&quot;,&quot;)) {</span>
+<span class="nc" id="L218">                                    in.value(cast(path, v.trim()));</span>
+                                }
+                            }
+<span class="fc" id="L221">                            p = in;</span>
+<span class="fc" id="L222">                        }</span>
+                        case &quot;like&quot; -&gt; {
+<span class="fc" id="L224">                            String s = String.valueOf(val);</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">                            if (!s.startsWith(&quot;%&quot;)) s = &quot;%&quot; + s;</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">                            if (!s.endsWith(&quot;%&quot;))   s = s + &quot;%&quot;;</span>
+<span class="fc" id="L227">                            p = cb.like(path.as(String.class), s);</span>
+<span class="fc" id="L228">                        }</span>
+                        case &quot;isempty&quot; -&gt; {
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">                            if (path.getJavaType() == String.class) p = cb.or(cb.isNull(path), cb.equal(path.as(String.class), &quot;&quot;));</span>
+<span class="nc" id="L231">                            else p = cb.isNull(path);</span>
+<span class="nc" id="L232">                        }</span>
+                        case &quot;isnotempty&quot; -&gt; {
+<span class="pc bpc" id="L234" title="1 of 2 branches missed.">                            if (path.getJavaType() == String.class) p = cb.and(cb.isNotNull(path), cb.notEqual(path.as(String.class), &quot;&quot;));</span>
+<span class="nc" id="L235">                            else p = cb.isNotNull(path);</span>
+                        }
+                    }
+<span class="fc bfc" id="L238" title="All 2 branches covered.">                    if (p != null) ands.add(p);</span>
+<span class="fc" id="L239">                }</span>
+            }
+
+<span class="pc bpc" id="L242" title="3 of 6 branches missed.">            if (req != null &amp;&amp; req.filterModel() != null &amp;&amp; req.filterModel().quickFilterValues() != null) {</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">                for (String token : req.filterModel().quickFilterValues()) {</span>
+<span class="pc bpc" id="L244" title="2 of 4 branches missed.">                    if (token == null || token.isBlank()) continue;</span>
+<span class="fc" id="L245">                    List&lt;Predicate&gt; ors = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L246">                    ors.add(cb.like(root.get(&quot;product&quot;).get(&quot;name&quot;), &quot;%&quot; + token + &quot;%&quot;));</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">                    if (token.chars().allMatch(Character::isDigit)) {</span>
+<span class="fc" id="L248">                        ors.add(cb.equal(root.get(&quot;product&quot;).get(&quot;id&quot;), Long.parseLong(token)));</span>
+                    }
+<span class="fc" id="L250">                    ands.add(cb.or(ors.toArray(Predicate[]::new)));</span>
+<span class="fc" id="L251">                }</span>
+            }
+
+<span class="pc bpc" id="L254" title="1 of 2 branches missed.">            return ands.isEmpty() ? cb.conjunction() : cb.and(ands.toArray(Predicate[]::new));</span>
+        };
+    }
+
+    @SuppressWarnings({&quot;rawtypes&quot;, &quot;unchecked&quot;})
+<span class="fc" id="L259">    private static Path&lt;Comparable&gt; asComparable(Path&lt;?&gt; path) { return (Path) path; }</span>
+
+    private static Object cast(Path&lt;?&gt; path, Object val) {
+<span class="pc bpc" id="L262" title="1 of 2 branches missed.">        if (val == null) return null;</span>
+<span class="fc" id="L263">        Class&lt;?&gt; t = path.getJavaType();</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        if (Number.class.isAssignableFrom(t)) {</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">            if (t == Long.class)    return Long.valueOf(String.valueOf(val));</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">            if (t == Integer.class) return Integer.valueOf(String.valueOf(val));</span>
+<span class="nc bnc" id="L267" title="All 2 branches missed.">            if (t == Double.class)  return Double.valueOf(String.valueOf(val));</span>
+        }
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">        if (&quot;java.time.Instant&quot;.equals(t.getName())) return java.time.Instant.parse(String.valueOf(val));</span>
+<span class="nc" id="L270">        return Objects.toString(val);</span>
+    }
+
+    @Override
+    @Transactional
+    public void adjust(Long tenantId, Long productId, int quantityDelta, Long currentUserId) {
+<span class="fc" id="L276">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc bfc" id="L278" title="All 2 branches covered.">            if (currentUserId == null) throw new BadCredentialsException();</span>
+
+<span class="fc" id="L280">            Inventory inv = inventoryRepo.findByProductId(productId)</span>
+<span class="fc" id="L281">                    .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Inventory for product &quot; + productId));</span>
+
+<span class="pc bpc" id="L283" title="1 of 2 branches missed.">            int current = inv.getStockAmount() == null ? 0 : inv.getStockAmount();</span>
+<span class="fc" id="L284">            int next = current + quantityDelta;</span>
+<span class="fc" id="L285">            inv.setStockAmount(next);</span>
+
+<span class="fc" id="L287">            appendLedger(inv, quantityDelta, currentUserId, null);</span>
+        } finally {
+<span class="fc" id="L289">            TenantContext.clear();</span>
+        }
+<span class="fc" id="L291">    }</span>
+
+    @Override
+    public List&lt;InventoryResp&gt; listAll(Long tenantId) {
+<span class="fc" id="L295">        TenantContext.set(tenantId.toString());</span>
+        try {
+<span class="fc" id="L297">            List&lt;Inventory&gt; inventories = inventoryRepo.findAll();</span>
+<span class="fc" id="L298">            return inventories.stream()</span>
+<span class="fc" id="L299">                    .map(InventoryServiceImpl::toResp)</span>
+<span class="fc" id="L300">                    .toList();</span>
+        } finally {
+<span class="fc" id="L302">            TenantContext.clear();</span>
+        }
+    }
+
+    private void appendLedger(Inventory inv, int delta, Long createdByUserId, Long refOrderItemId) {
+<span class="fc" id="L307">        StockLedger row = new StockLedger();</span>
+<span class="fc" id="L308">        row.setRefInventory(inv);</span>
+<span class="fc" id="L309">        row.setQuantityDelta(delta);</span>
+
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">        Long uid = createdByUserId != null ? createdByUserId : currentUserIdOrNull();</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">        if (uid == null) throw new BadCredentialsException();</span>
+<span class="fc" id="L313">        row.setCreatedBy(em.getReference(User.class, uid));</span>
+
+<span class="pc bpc" id="L315" title="1 of 2 branches missed.">        if (refOrderItemId != null) {</span>
+<span class="nc" id="L316">            row.setRefOrderItem(em.getReference(OrderItem.class, refOrderItemId));</span>
+        }
+
+<span class="fc" id="L319">        ledgerRepo.save(row);</span>
+<span class="fc" id="L320">    }</span>
+
+    private static Long currentUserIdOrNull() {
+<span class="fc" id="L323">        var ctx = org.springframework.security.core.context.SecurityContextHolder.getContext();</span>
+<span class="pc bpc" id="L324" title="1 of 2 branches missed.">        var auth = (ctx != null ? ctx.getAuthentication() : null);</span>
+<span class="pc bpc" id="L325" title="2 of 6 branches missed.">        if (auth == null || !auth.isAuthenticated()</span>
+                || auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
+<span class="fc" id="L327">            return null;</span>
+        }
+<span class="fc" id="L329">        Object p = auth.getPrincipal();</span>
+<span class="pc bpc" id="L330" title="1 of 2 branches missed.">        if (p instanceof Long l) return l;</span>
+<span class="nc bnc" id="L331" title="All 2 branches missed.">        if (p instanceof String s) {</span>
+<span class="nc" id="L332">            try { return Long.valueOf(s); } catch (NumberFormatException ignore) {}</span>
+        }
+<span class="nc" id="L334">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccessServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.service.implemantation</a> &gt; <span class="el_source">AccessServiceImpl.java</span></div><h1>AccessServiceImpl.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.service.implemantation;
+
+import com.elec5619.stockflow.dto.*;
+import com.elec5619.stockflow.entity.Access;
+import com.elec5619.stockflow.entity.Tenant;
+import com.elec5619.stockflow.entity.User;
+import com.elec5619.stockflow.entity.type.Role;
+import com.elec5619.stockflow.repository.AccessRepository;
+import com.elec5619.stockflow.repository.TenantRepository;
+import com.elec5619.stockflow.repository.UserRepository;
+import com.elec5619.stockflow.service.AccessService;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.elec5619.stockflow.error.*;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AccessServiceImpl implements AccessService {
+
+    private final AccessRepository accessRepo;
+    private final UserRepository userRepo;
+    private final TenantRepository tenantRepo;
+    private final StringRedisTemplate redisTemplate;
+
+
+    @Override
+    public Role getRole(Long userId, Long tenantId) {
+<span class="fc" id="L45">        String key = roleKey(tenantId, userId);</span>
+<span class="fc" id="L46">        String cached = redisTemplate.opsForValue().get(key);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (cached != null) {</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (&quot;-&quot;.equals(cached)) {</span>
+<span class="fc" id="L49">                throw new NoRoleInTenantException(tenantId, userId);</span>
+            }
+<span class="fc" id="L51">            return Role.valueOf(cached);</span>
+        }
+
+<span class="fc" id="L54">        var roleOpt = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId).map(Access::getRole);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (roleOpt.isPresent()) {</span>
+<span class="fc" id="L56">            long ttl = 60 + ThreadLocalRandom.current().nextLong(31);</span>
+<span class="fc" id="L57">            redisTemplate.opsForValue().set(key, roleOpt.get().name(), ttl, TimeUnit.SECONDS);</span>
+<span class="fc" id="L58">            return roleOpt.get();</span>
+        } else {
+<span class="fc" id="L60">            redisTemplate.opsForValue().set(key, &quot;-&quot;, 30, TimeUnit.SECONDS);</span>
+<span class="fc" id="L61">            throw new NoRoleInTenantException(tenantId, userId);</span>
+        }
+    }
+
+
+    @Override
+    public List&lt;TenantShortResp&gt; listMyTenants(Long userId) {
+<span class="fc" id="L68">        return accessRepo.findAllForUser(userId);</span>
+    }
+
+
+    @Override
+    public PagedResult&lt;AccessResp&gt; search(Long tenantId, SearchReq request) {
+<span class="fc" id="L74">        int pageIndex = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::page).orElse(0);</span>
+<span class="fc" id="L75">        int pageSize = Optional.ofNullable(request.paginationModel()).map(SearchReq.PaginationModel::pageSize).orElse(10);</span>
+<span class="fc" id="L76">        Pageable pageable = PageRequest.of(pageIndex, pageSize, toSort(request.sortModel()));</span>
+
+<span class="fc" id="L78">        Specification&lt;Access&gt; spec = Specification.allOf(</span>
+<span class="fc" id="L79">                byTenant(tenantId),</span>
+<span class="fc" id="L80">                applyFilters(request.filterModel())</span>
+        );
+
+<span class="fc" id="L83">        Page&lt;Access&gt; page = accessRepo.findAll(spec, pageable);</span>
+
+<span class="fc" id="L85">        List&lt;AccessResp&gt; items = page.getContent().stream()</span>
+<span class="fc" id="L86">                .map(a -&gt; new AccessResp(</span>
+<span class="fc" id="L87">                        a.getUser().getId(),</span>
+<span class="fc" id="L88">                        a.getUser().getName(),</span>
+<span class="fc" id="L89">                        a.getUser().getEmail(),</span>
+<span class="fc" id="L90">                        a.getRole()))</span>
+<span class="fc" id="L91">                .toList();</span>
+
+<span class="fc" id="L93">        return new PagedResult&lt;&gt;(items, page.getTotalElements());</span>
+    }
+
+    @Override
+    @Transactional
+    public AccessResp createOne(Long tenantId, AccessReq req) {
+<span class="fc" id="L99">        String email = normalizeEmail(req.email());</span>
+<span class="fc" id="L100">        Role role = Objects.requireNonNull(req.role(), &quot;role is required&quot;);</span>
+
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (email.isEmpty()) throw new EmailRequiredException();</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (isInvalidEmail(email)) throw new InvalidEmailException(email);</span>
+
+<span class="fc" id="L105">        Tenant tenant = tenantRepo.findById(tenantId)</span>
+<span class="fc" id="L106">                .orElseThrow(() -&gt; new TenantNotFoundException(tenantId));</span>
+
+<span class="fc" id="L108">        User user = userRepo.findByEmailIgnoreCase(email)</span>
+<span class="fc" id="L109">                .orElseThrow(() -&gt; new UserNotFoundException(email));</span>
+
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (accessRepo.existsByUser_IdAndTenant_Id(user.getId(), tenantId)) {</span>
+<span class="fc" id="L112">            throw new UserAlreadyInTenantException(tenantId, user.getId());</span>
+        }
+
+<span class="fc" id="L115">        Access membership = new Access();</span>
+<span class="fc" id="L116">        membership.setTenant(tenant);</span>
+<span class="fc" id="L117">        membership.setUser(user);</span>
+<span class="fc" id="L118">        membership.setRole(role);</span>
+<span class="fc" id="L119">        accessRepo.saveAndFlush(membership);</span>
+
+<span class="pc" id="L121">        afterCommit(() -&gt; evictRoleCache(tenantId, user.getId()));</span>
+<span class="fc" id="L122">        return new AccessResp(user.getId(), user.getName(), user.getEmail(), role);</span>
+    }
+
+    @Override
+    @Transactional
+    public AccessResp updateOne(Long tenantId, Long userId, AccessResp patch) {
+<span class="fc" id="L128">        Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)</span>
+<span class="fc" id="L129">                .orElseThrow(() -&gt; new AccessNotFoundException(tenantId, userId));</span>
+
+<span class="fc" id="L131">        User user = membership.getUser();</span>
+
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        if (patch.name() != null) {</span>
+<span class="fc" id="L134">            String nextName = trimToEmpty(patch.name());</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (nextName.isEmpty()) throw new TenantNameRequiredException();</span>
+<span class="fc" id="L136">            user.setName(nextName);</span>
+        }
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (patch.email() != null) {</span>
+<span class="fc" id="L139">            String nextEmail = normalizeEmail(patch.email());</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">            if (nextEmail.isEmpty()) throw new EmailRequiredException();</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">            if (isInvalidEmail(nextEmail)) throw new InvalidEmailException(nextEmail);</span>
+
+<span class="fc" id="L143">            boolean emailTaken = userRepo.existsByEmailIgnoreCaseAndIdNot(nextEmail, user.getId());</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">            if (emailTaken) throw new EmailExistsException(nextEmail);</span>
+<span class="fc" id="L145">            user.setEmail(nextEmail);</span>
+        }
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (patch.role() != null) {</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">            if (membership.getRole() == Role.OWNER) {</span>
+<span class="fc" id="L149">                throw new OwnerRoleImmutableException();</span>
+            }
+<span class="fc bfc" id="L151" title="All 2 branches covered.">            if (patch.role() == Role.OWNER) {</span>
+<span class="fc" id="L152">                throw new CannotGrantOwnerRoleException();</span>
+            }
+<span class="fc" id="L154">            membership.setRole(patch.role());</span>
+        }
+
+<span class="pc" id="L157">        afterCommit(() -&gt; evictRoleCache(tenantId, user.getId()));</span>
+<span class="fc" id="L158">        return new AccessResp(user.getId(), user.getName(), user.getEmail(), membership.getRole());</span>
+    }
+
+    @Override
+    @Transactional
+    public void deleteOne(Long tenantId, Long userId) {
+<span class="fc" id="L164">        Access membership = accessRepo.findByTenant_IdAndUser_Id(tenantId, userId)</span>
+<span class="fc" id="L165">                .orElseThrow(() -&gt; new CannotGrantOwnerRoleException());</span>
+
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (membership.getRole() == Role.OWNER) {</span>
+<span class="fc" id="L168">            throw new OwnerRoleImmutableException();</span>
+        }
+
+<span class="fc" id="L171">        accessRepo.deleteByTenant_IdAndUser_Id(tenantId, userId);</span>
+<span class="pc" id="L172">        afterCommit(() -&gt; evictRoleCache(tenantId, userId));</span>
+<span class="fc" id="L173">    }</span>
+
+    private static Specification&lt;Access&gt; byTenant(Long tenantId) {
+<span class="pc" id="L176">        return (root, query, cb) -&gt; cb.equal(root.get(&quot;tenant&quot;).get(&quot;id&quot;), tenantId);</span>
+    }
+
+    private static Specification&lt;Access&gt; applyFilters(SearchReq.FilterModel filterModel) {
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">        if (filterModel == null) return null;</span>
+
+<span class="fc" id="L182">        return (root, query, cb) -&gt; {</span>
+<span class="fc" id="L183">            Join&lt;Object, Object&gt; userJoin = root.join(&quot;user&quot;);</span>
+<span class="fc" id="L184">            List&lt;Predicate&gt; andPredicates = new ArrayList&lt;&gt;();</span>
+
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">            if (filterModel.items() != null) {</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">                for (SearchReq.FilterItem it : filterModel.items()) {</span>
+<span class="pc bpc" id="L188" title="3 of 6 branches missed.">                    if (it == null || it.field() == null || it.value() == null) continue;</span>
+
+<span class="fc" id="L190">                    String field = it.field();</span>
+<span class="fc" id="L191">                    String operator = Optional.ofNullable(it.operator()).orElse(&quot;contains&quot;);</span>
+<span class="fc" id="L192">                    String rawValue = String.valueOf(it.value()).trim();</span>
+
+<span class="pc bpc" id="L194" title="1 of 5 branches missed.">                    Path&lt;?&gt; path = switch (field) {</span>
+<span class="fc" id="L195">                        case &quot;name&quot; -&gt; userJoin.get(&quot;name&quot;);</span>
+<span class="fc" id="L196">                        case &quot;email&quot; -&gt; userJoin.get(&quot;email&quot;);</span>
+<span class="fc" id="L197">                        case &quot;role&quot; -&gt; root.get(&quot;role&quot;);</span>
+<span class="fc" id="L198">                        case &quot;id&quot; -&gt; userJoin.get(&quot;id&quot;);</span>
+<span class="pc" id="L199">                        default -&gt; null;</span>
+                    };
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">                    if (path == null) continue;</span>
+
+                    Predicate p;
+<span class="fc bfc" id="L204" title="All 2 branches covered.">                    if (&quot;role&quot;.equals(field)) {</span>
+<span class="fc" id="L205">                        p = cb.equal(path, Role.valueOf(rawValue));</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">                    } else if (&quot;id&quot;.equals(field)) {</span>
+<span class="fc" id="L207">                        Long n = tryParseLong(rawValue);</span>
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">                        if (n == null) continue;</span>
+                        @SuppressWarnings(&quot;unchecked&quot;)
+<span class="fc" id="L210">                        Path&lt;Long&gt; idPath = (Path&lt;Long&gt;) path;</span>
+<span class="fc bfc" id="L211" title="All 3 branches covered.">                        p = switch (operator) {</span>
+<span class="fc" id="L212">                            case &quot;&gt;&quot; -&gt; cb.greaterThan(idPath, n);</span>
+<span class="fc" id="L213">                            case &quot;&lt;&quot; -&gt; cb.lessThan(idPath, n);</span>
+<span class="fc" id="L214">                            default -&gt; cb.equal(idPath, n);</span>
+                        };
+<span class="fc" id="L216">                    } else {</span>
+<span class="fc" id="L217">                        Expression&lt;String&gt; lowerExpr = cb.lower(path.as(String.class));</span>
+<span class="fc" id="L218">                        String qv = rawValue.toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L219" title="2 of 4 branches missed.">                        p = switch (operator) {</span>
+<span class="nc" id="L220">                            case &quot;equals&quot; -&gt; cb.equal(lowerExpr, qv);</span>
+<span class="fc" id="L221">                            case &quot;startsWith&quot; -&gt; cb.like(lowerExpr, qv + &quot;%&quot;);</span>
+<span class="nc" id="L222">                            case &quot;endsWith&quot; -&gt; cb.like(lowerExpr, &quot;%&quot; + qv);</span>
+<span class="fc" id="L223">                            default -&gt; cb.like(lowerExpr, &quot;%&quot; + qv + &quot;%&quot;); // contains</span>
+                        };
+                    }
+<span class="fc" id="L226">                    andPredicates.add(p);</span>
+<span class="fc" id="L227">                }</span>
+            }
+
+<span class="pc bpc" id="L230" title="2 of 4 branches missed.">            if (filterModel.quickFilterValues() != null &amp;&amp; !filterModel.quickFilterValues().isEmpty()) {</span>
+<span class="fc" id="L231">                List&lt;String&gt; terms = filterModel.quickFilterValues().stream()</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">                        .map(String::valueOf).map(String::trim).filter(s -&gt; !s.isEmpty()).toList();</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">                if (!terms.isEmpty()) {</span>
+<span class="fc" id="L234">                    List&lt;Predicate&gt; orGroup = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">                    for (String term : terms) {</span>
+<span class="fc" id="L236">                        String like = &quot;%&quot; + term.toLowerCase(Locale.ROOT) + &quot;%&quot;;</span>
+<span class="fc" id="L237">                        orGroup.add(cb.like(cb.lower(userJoin.get(&quot;name&quot;)), like));</span>
+<span class="fc" id="L238">                        orGroup.add(cb.like(cb.lower(userJoin.get(&quot;email&quot;)), like));</span>
+<span class="fc" id="L239">                        orGroup.add(cb.like(cb.lower(root.get(&quot;role&quot;).as(String.class)), like));</span>
+<span class="fc" id="L240">                    }</span>
+<span class="fc" id="L241">                    andPredicates.add(cb.or(orGroup.toArray(Predicate[]::new)));</span>
+                }
+            }
+
+<span class="pc bpc" id="L245" title="1 of 2 branches missed.">            return andPredicates.isEmpty() ? null : cb.and(andPredicates.toArray(Predicate[]::new));</span>
+        };
+    }
+
+    private static Sort toSort(List&lt;SearchReq.SortItem&gt; items) {
+<span class="fc bfc" id="L250" title="All 4 branches covered.">        if (items == null || items.isEmpty()) return Sort.unsorted();</span>
+<span class="fc" id="L251">        List&lt;Sort.Order&gt; orders = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        for (SearchReq.SortItem s : items) {</span>
+<span class="pc bpc" id="L253" title="1 of 4 branches missed.">            if (s == null || s.field() == null) continue;</span>
+<span class="fc bfc" id="L254" title="All 5 branches covered.">            String mapped = switch (s.field()) {</span>
+<span class="fc" id="L255">                case &quot;name&quot; -&gt; &quot;user.name&quot;;</span>
+<span class="fc" id="L256">                case &quot;email&quot; -&gt; &quot;user.email&quot;;</span>
+<span class="fc" id="L257">                case &quot;role&quot; -&gt; &quot;role&quot;;</span>
+<span class="fc" id="L258">                case &quot;id&quot; -&gt; &quot;user.id&quot;;</span>
+<span class="fc" id="L259">                default -&gt; null;</span>
+            };
+<span class="fc bfc" id="L261" title="All 2 branches covered.">            if (mapped == null) continue;</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">            Sort.Direction dir = &quot;desc&quot;.equalsIgnoreCase(s.sort()) ? Sort.Direction.DESC : Sort.Direction.ASC;</span>
+<span class="fc" id="L263">            orders.add(new Sort.Order(dir, mapped));</span>
+<span class="fc" id="L264">        }</span>
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">        return orders.isEmpty() ? Sort.unsorted() : Sort.by(orders);</span>
+    }
+
+    private static String normalizeEmail(String email) {
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        if (email == null) throw new IllegalArgumentException(&quot;userEmail must not be null&quot;);</span>
+<span class="fc" id="L270">        return email.trim().toLowerCase(Locale.ROOT);</span>
+    }
+
+    private static String trimToEmpty(String s) {
+<span class="fc bfc" id="L274" title="All 2 branches covered.">        return s == null ? &quot;&quot; : s.trim();</span>
+    }
+
+    private static boolean isInvalidEmail(String email) {
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        return !email.matches(&quot;^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$&quot;);</span>
+    }
+
+    private static Long tryParseLong(String value) {
+<span class="fc" id="L282">        try { return Long.valueOf(value); } catch (Exception e) { return null; }</span>
+    }
+
+    private static String roleKey(long tenantId, long userId) {
+<span class="fc" id="L286">        return String.format(&quot;access:role:v1:{%d}:%d&quot;, tenantId, userId);</span>
+    }
+
+    private void evictRoleCache(Long tenantId, Long userId) {
+<span class="fc" id="L290">        redisTemplate.delete(roleKey(tenantId, userId));</span>
+<span class="fc" id="L291">    }</span>
+
+    private static void afterCommit(Runnable action) {
+<span class="fc" id="L294">        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {</span>
+<span class="nc" id="L295">            @Override public void afterCommit() { action.run(); }</span>
+        });
+<span class="fc" id="L297">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

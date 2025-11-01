@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AgentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">stockflow</a> &gt; <a href="index.source.html" class="el_package">com.elec5619.stockflow.controller</a> &gt; <span class="el_source">AgentController.java</span></div><h1>AgentController.java</h1><pre class="source lang-java linenums">package com.elec5619.stockflow.controller;
+
+
+import com.elec5619.stockflow.dto.ConversationMessage;
+import com.elec5619.stockflow.service.StockAgent;
+import com.elec5619.stockflow.tool.CurrentTenantResolver;
+import com.elec5619.stockflow.tool.RedisChatMemoryStore;
+import com.elec5619.stockflow.tool.RedisConversationLog;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/tenants/{tenantId}/agent&quot;)
+@RequiredArgsConstructor
+public class AgentController {
+
+    private final StockAgent agent;
+    private final RedisChatMemoryStore memoryStore;
+    private final RedisConversationLog conversationLog;
+
+<span class="fc" id="L30">    public record ChatReq(String text) {}</span>
+<span class="fc" id="L31">    public record ChatResp(String reply) {}</span>
+
+    private Long requireCurrentUserId() {
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        Authentication authentication = SecurityContextHolder.getContext() != null</span>
+<span class="fc" id="L35">                ? SecurityContextHolder.getContext().getAuthentication()</span>
+<span class="pc" id="L36">                : null;</span>
+
+<span class="pc bpc" id="L38" title="1 of 4 branches missed.">        if (authentication == null</span>
+                || authentication instanceof AnonymousAuthenticationToken
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">                || !authentication.isAuthenticated()) {</span>
+<span class="fc" id="L41">            throw new AuthenticationCredentialsNotFoundException(&quot;Unauthenticated&quot;);</span>
+        }
+
+<span class="fc" id="L44">        Object principal = authentication.getPrincipal();</span>
+
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (principal instanceof Long l) {</span>
+<span class="fc" id="L47">            return l;</span>
+        }
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if (principal instanceof String s) {</span>
+            try {
+<span class="nc" id="L51">                return Long.parseLong(s);</span>
+<span class="nc" id="L52">            } catch (NumberFormatException ex) {</span>
+<span class="nc" id="L53">                throw new AuthenticationCredentialsNotFoundException(&quot;Invalid principal String: &quot; + s);</span>
+            }
+        }
+
+<span class="nc" id="L57">        throw new AuthenticationCredentialsNotFoundException(</span>
+<span class="nc" id="L58">                &quot;Unsupported principal type: &quot; + principal.getClass().getName());</span>
+    }
+
+    private String requireMid(String tenantId) {
+<span class="pc bpc" id="L62" title="1 of 6 branches missed.">        if (tenantId == null || tenantId.isBlank() || tenantId.equals(&quot;public&quot;)) {</span>
+<span class="fc" id="L63">            throw new IllegalArgumentException(&quot;Missing tenantId in path&quot;);</span>
+        }
+<span class="fc" id="L65">        Long uid = requireCurrentUserId();</span>
+<span class="fc" id="L66">        return tenantId + &quot;:&quot; + uid;</span>
+    }
+
+    @PostMapping(&quot;/chat&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public ResponseEntity&lt;ChatResp&gt; chat(
+            @PathVariable String tenantId,
+            @RequestBody ChatReq req
+    ) throws JsonProcessingException {
+<span class="fc" id="L75">        String mid = requireMid(tenantId);</span>
+
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        String userText = req.text() == null ? &quot;&quot; : &quot;[tenantId=&quot; + tenantId + &quot;] &quot; +req.text().trim();</span>
+<span class="fc" id="L78">        conversationLog.append(mid, &quot;user&quot;, userText);</span>
+
+<span class="fc" id="L80">        String reply = agent.chat(mid, userText);</span>
+<span class="fc" id="L81">        conversationLog.append(mid, &quot;assistant&quot;, reply);</span>
+
+<span class="fc" id="L83">        return ResponseEntity.ok(new ChatResp(reply));</span>
+    }
+
+    @GetMapping(&quot;/conversation&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public List&lt;ConversationMessage&gt; getConversation(
+            @PathVariable String tenantId,
+            @RequestParam(defaultValue = &quot;0&quot;) long start,
+            @RequestParam(defaultValue = &quot;-1&quot;) long end
+    ) throws JsonProcessingException {
+<span class="fc" id="L93">        String mid = requireMid(tenantId);</span>
+<span class="fc" id="L94">        System.out.println(&quot;mid = &quot; + mid);</span>
+
+<span class="fc" id="L96">        var conversationList = conversationLog.list(mid, start, end);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (conversationList.isEmpty()) {</span>
+<span class="fc" id="L98">            conversationLog.append(mid, &quot;assistant&quot;, &quot;Hi, I'm your Intelligent Stock Assistant, how can I help you?&quot;);</span>
+<span class="fc" id="L99">            conversationList = conversationLog.list(mid, start, end);</span>
+        }
+<span class="fc" id="L101">        return conversationList;</span>
+    }
+
+    @PostMapping(&quot;/clear&quot;)
+    @PreAuthorize(&quot;@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).MEMBER)&quot;)
+    public ResponseEntity&lt;Void&gt; clear(@PathVariable String tenantId) {
+<span class="fc" id="L107">        String mid = requireMid(tenantId);</span>
+<span class="fc" id="L108">        memoryStore.deleteMessages(mid);</span>
+<span class="fc" id="L109">        conversationLog.clear(mid);</span>
+<span class="fc" id="L110">        return ResponseEntity.noContent().build();</span>
+    }
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
