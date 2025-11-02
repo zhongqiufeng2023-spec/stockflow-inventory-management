@@ -7,6 +7,5 @@ public record ProductResp(
         String name,
         String category,
         String supplier,
-        BigDecimal price,
-        Long version
+        BigDecimal price
 ) {}

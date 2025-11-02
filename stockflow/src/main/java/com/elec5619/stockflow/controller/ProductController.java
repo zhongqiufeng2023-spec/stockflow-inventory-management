@@ -34,9 +34,8 @@ public class ProductController {
     @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)")
     public ProductResp update(@PathVariable Long tenantId,
                               @PathVariable Long id,
-                              @RequestParam(required = false) Long version,
                               @Valid @RequestBody ProductReq req) {
-        return productService.update(tenantId, id, req, version);
+        return productService.update(tenantId, id, req);
     }
     @DeleteMapping("/{id}")
     @PreAuthorize("@accessGuard.hasAtLeastRole(#tenantId, T(com.elec5619.stockflow.entity.type.Role).ADMIN)")

@@ -85,8 +85,8 @@ export async function createOne(tenantId, payload) {
   });
 }
 
-export async function updateOne(tenantId, id, version, payload) {
-  return await http(`/tenants/${encodeURIComponent(String(tenantId))}/products/${encodeURIComponent(String(id))}?version=${encodeURIComponent(String(version ?? 0))}`, {
+export async function updateOne(tenantId, id, payload) {
+  return await http(`/tenants/${encodeURIComponent(String(tenantId))}/products/${encodeURIComponent(String(id))}`, {
     method: "PUT",
     body: payload,
   });
@@ -132,7 +132,7 @@ export async function resolveProduct({ id, name }, tenantId) {
     try {
       const p = await getOne(tid, nid);
       if (p?.id) return { id: p.id, name: p.name, price: p.price };
-    } catch {}
+    } catch { }
   }
   const nm = String(name ?? '').trim();
   if (nm) {

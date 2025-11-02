@@ -34,7 +34,7 @@ public class ProductServiceImpl implements ProductService {
 
     private static ProductResp toResp(Product p) {
         return new ProductResp(p.getId(), p.getName(), p.getCategory(),
-                p.getSupplier(), p.getPrice(), p.getVersion());
+                p.getSupplier(), p.getPrice());
     }
 
     private static String norm(String s) {
@@ -88,15 +88,12 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public ProductResp update(Long tenantId, Long id, ProductReq req, Long version) {
+    public ProductResp update(Long tenantId, Long id, ProductReq req) {
         TenantContext.set(tenantId.toString());
         try {
             Product p = productRepo.findById(id)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
-            if (version != null && !version.equals(p.getVersion())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Version conflict");
-            }
             p.setName(req.name().trim());
             p.setCategory(req.category().trim());
             p.setSupplier(req.supplier().trim());
